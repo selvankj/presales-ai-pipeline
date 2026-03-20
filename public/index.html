@@ -293,7 +293,10 @@ textarea:focus,input[type=text]:focus,select:focus{border-color:var(--accent);}
     </div>
 
     <h3>Enter your AI provider key to get started</h3>
-    <p>Your key is stored only in your browser's local storage and never sent anywhere except the AI provider you choose.</p>
+    <p id="splash-desc">Your key is stored only in your browser's local storage and never sent anywhere except the AI provider you choose.</p>
+    <div id="server-key-notice" style="display:none;background:rgba(0,212,170,.08);border:1px solid rgba(0,212,170,.25);border-radius:7px;padding:10px 14px;font-size:.8rem;color:var(--green);margin-bottom:16px;">
+      ✓ Server has API keys configured — you can start without entering a key below.
+    </div>
 
     <div class="splash-providers">
       <span class="splash-pill">🟠 Claude (default)</span>
@@ -939,6 +942,7 @@ async function callClaude(prompt, model, maxTokens, key) {
     'anthropic-version':'2023-06-01',
     'anthropic-dangerous-direct-browser-access':'true'
   };
+  if(window.__APP_SECRET__) headers['x-app-secret'] = window.__APP_SECRET__;
   if(resolvedKey && resolvedKey.length > 10) {
     headers['x-api-key'] = resolvedKey;
   } else {
@@ -968,7 +972,7 @@ async function callOpenAI(prompt, model, maxTokens, key) {
   if(!key) throw new Error('OpenAI API key not set. Add it in Config → Models.');
   const r = await fetch('https://api.openai.com/v1/chat/completions', {
     method:'POST',
-    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+key },
+    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+key, ...(window.__APP_SECRET__ ? {'x-app-secret':window.__APP_SECRET__} : {}) },
     body: JSON.stringify({ model, max_tokens:maxTokens, messages:[{role:'user',content:prompt}] })
   });
   const d = await r.json();
@@ -980,7 +984,7 @@ async function callGroq(prompt, model, maxTokens, key) {
   if(!key) throw new Error('Groq API key not set. Add it in Config → Models.');
   const r = await fetch(apiUrl('groq'), {
     method:'POST',
-    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+key },
+    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+key, ...(window.__APP_SECRET__ ? {'x-app-secret':window.__APP_SECRET__} : {}) },
     body: JSON.stringify({ model, max_tokens:maxTokens, messages:[{role:'user',content:prompt}] })
   });
   const d = await r.json();
@@ -2481,8 +2485,17 @@ function dismissSplash() {
 
 function initSplash() {
   const stored = localStorage.getItem('psai_claude_key');
+  if(window.__SERVER_HAS_CLAUDE__) {
+    // Server has API keys — show notice and auto-dismiss
+    const notice = document.getElementById('server-key-notice');
+    if(notice) notice.style.display = 'block';
+    const saved = document.getElementById('splash-saved');
+    if(saved) { saved.classList.add('show'); saved.textContent = '✓ Server has API keys — ready to use'; }
+    setTimeout(dismissSplash, 1500);
+    return;
+  }
   if(stored && stored.length > 10) {
-    // Key already saved — pre-fill and show "ready" state
+    // Key already saved in browser — pre-fill and show "ready" state
     document.getElementById('splash-key').value = stored;
     document.getElementById('splash-saved').classList.add('show');
     S.cfg.keys.claude = stored;
@@ -2491,7 +2504,16 @@ function initSplash() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  // Fetch app secret from server (injected at runtime, never hardcoded)
+  try {
+    const cfg = await fetch('/api/config').then(r=>r.json());
+    if(cfg.appSecret) window.__APP_SECRET__ = cfg.appSecret;
+    if(cfg.hasClaudeKey) window.__SERVER_HAS_CLAUDE__ = true;
+    if(cfg.hasOpenAIKey) window.__SERVER_HAS_OPENAI__ = true;
+    if(cfg.hasGroqKey) window.__SERVER_HAS_GROQ__ = true;
+    if(cfg.hasGeminiKey) window.__SERVER_HAS_GEMINI__ = true;
+  } catch(e) { /* running standalone — no server config */ }
   initSplash();
   buildModelSelectors();
   buildPromptAccordion();
