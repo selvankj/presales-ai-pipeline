@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PreSales AI Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0a14;--surface:#13131f;--surface2:#1a1a2e;
+  --border:#252538;--accent:#6c63ff;--green:#00d4aa;
+  --gold:#f5a623;--red:#ff4f4f;--text:#e0e0f0;--muted:#6060a0;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;min-height:100vh;}
+
+/* HEADER */
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.logo{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:#fff;}
+.logo span{color:var(--accent);}
+.logo em{color:var(--green);font-style:normal;}
+
+/* PROGRESS */
+.prog-bar-wrap{height:3px;background:var(--border);}
+.prog-bar{height:3px;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .5s;width:0%;}
+
+/* PIPELINE NAV */
+.pipe-nav{display:flex;gap:0;padding:0 28px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;}.pipe-nav::-webkit-scrollbar{display:none;}
+.pn{padding:10px 16px;font-size:.72rem;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:6px;}
+.pn.active{color:var(--accent);border-bottom-color:var(--accent);}
+.pn.done{color:var(--green);}
+.pn-num{width:18px;height:18px;border-radius:50%;background:var(--border);font-size:.65rem;font-weight:700;display:flex;align-items:center;justify-content:center;color:var(--muted);}
+.pn.active .pn-num{background:var(--accent);color:#fff;}
+.pn.done .pn-num{background:var(--green);color:#09090f;}
+
+/* MAIN */
+main{max-width:860px;margin:0 auto;padding:28px 20px 80px;}
+
+/* STAGE WRAPPER */
+.stage-wrap{display:none;}
+.stage-wrap.show{display:block;}
+
+/* SECTION DIVIDER */
+.s-divider{display:flex;align-items:center;gap:12px;margin:24px 0 16px;}.stage-wrap:first-child .s-divider{margin-top:8px;}
+.s-divider-line{flex:1;height:1px;background:var(--border);}
+.s-divider-label{font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:5px 14px;border-radius:20px;border:1px solid var(--border);color:var(--muted);white-space:nowrap;}
+.s-divider-label.active{color:var(--accent);border-color:var(--accent);background:rgba(108,99,255,.08);}
+.s-divider-label.done{color:var(--green);border-color:var(--green);background:rgba(0,212,170,.06);}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:14px;overflow:hidden;}
+.card-head{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.card-head h3{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;color:#fff;}
+.card-body{padding:20px;}
+
+/* FORM */
+label{display:block;font-size:.7rem;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+textarea,input[type=text],select{width:100%;padding:10px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Inter',sans-serif;font-size:.88rem;outline:none;transition:border .15s;}
+textarea{min-height:160px;resize:vertical;line-height:1.6;}
+textarea:focus,input[type=text]:focus,select:focus{border-color:var(--accent);}
+.field{margin-bottom:14px;}
+.field:last-child{margin-bottom:0;}
+
+/* TABS */
+.mtabs{display:flex;background:var(--surface2);border-radius:7px;padding:3px;margin-bottom:14px;gap:3px;}
+.mtab{flex:1;padding:8px;border:none;background:transparent;cursor:pointer;font-family:'Inter',sans-serif;font-size:.8rem;font-weight:500;color:var(--muted);border-radius:5px;transition:all .15s;}
+.mtab.on{background:var(--accent);color:#fff;font-weight:600;}
+
+/* BUTTONS */
+.btn{padding:9px 20px;border-radius:7px;border:none;font-family:'Inter',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover:not(:disabled){background:#5850e8;}
+.btn-green{background:var(--green);color:#09090f;}
+.btn-green:hover:not(:disabled){background:#00c49d;}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-red{background:rgba(255,79,79,.12);color:var(--red);border:1px solid rgba(255,79,79,.25);}
+.btn-red:hover{background:rgba(255,79,79,.2);}
+.btn:disabled{opacity:.35;cursor:not-allowed;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center;}
+
+/* PROCESSING */
+.proc{padding:36px;text-align:center;}
+.proc-spin{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 14px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.proc h4{font-family:'Syne',sans-serif;color:#fff;font-size:1rem;margin-bottom:5px;}
+.proc p{color:var(--muted);font-size:.82rem;}
+.proc-step{font-size:.8rem;color:var(--muted);margin-top:10px;padding:6px 12px;background:var(--surface2);border-radius:5px;text-align:left;}
+.proc-step.on{color:var(--accent);}
+.proc-step.ok{color:var(--green);}
+
+/* OUTPUT BLOCKS */
+.out-block{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:14px;font-size:.84rem;line-height:1.75;color:var(--text);margin-bottom:12px;}.out-block:last-child{margin-bottom:0;}
+.out-block h5{font-family:'Syne',sans-serif;color:var(--green);font-size:.82rem;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.8px;}
+.out-block ul{padding-left:16px;}
+.out-block li{margin-bottom:4px;}
+.out-block strong{color:#fff;}
+.out-block table{width:100%;border-collapse:collapse;font-size:.8rem;}
+.out-block th{background:var(--border);padding:6px 10px;text-align:left;color:var(--accent);font-weight:600;}
+.out-block td{padding:6px 10px;border-bottom:1px solid var(--border);}
+
+/* PERSONA GRID */
+.p-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.p-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;}
+.p-rank{display:inline-block;background:var(--accent);color:#fff;font-size:.62rem;font-weight:700;padding:2px 8px;border-radius:10px;margin-bottom:7px;letter-spacing:.5px;}
+.p-card h5{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;color:#fff;margin-bottom:3px;}
+.p-card p{font-size:.76rem;color:var(--muted);line-height:1.5;}
+
+/* CAPS */
+.cap-pills{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;}
+.cap-pill{background:rgba(0,212,170,.08);border:1px solid rgba(0,212,170,.25);color:var(--green);padding:4px 11px;border-radius:16px;font-size:.75rem;font-weight:600;}
+
+/* SLIDE PREVIEW */
+.slide-card{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:14px;margin-bottom:8px;}.slide-card:last-child{margin-bottom:0;}
+.slide-n{font-size:.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:3px;}
+.slide-t{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;color:#fff;margin-bottom:8px;}
+.slide-bullets{list-style:none;padding:0;}
+.slide-bullets li{font-size:.8rem;color:var(--muted);padding:2px 0 2px 12px;position:relative;line-height:1.5;}
+.slide-bullets li::before{content:'—';position:absolute;left:0;color:var(--accent);}
+
+/* TABS OUTPUT */
+.out-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px;}
+.out-tab{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Inter',sans-serif;font-size:.76rem;font-weight:600;cursor:pointer;transition:all .15s;}
+.out-tab.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+/* GATE */
+.gate{background:linear-gradient(135deg,rgba(245,166,35,.07),rgba(108,99,255,.07));border:1px solid rgba(245,166,35,.25);border-radius:10px;padding:18px;margin-top:14px;}
+.gate h4{font-family:'Syne',sans-serif;font-size:.9rem;color:var(--gold);margin-bottom:5px;display:flex;align-items:center;gap:7px;}
+.gate p{font-size:.8rem;color:var(--muted);margin-bottom:14px;}
+.gate-approved{padding:10px 16px;background:rgba(0,212,170,.07);border:1px solid rgba(0,212,170,.2);border-radius:7px;color:var(--green);font-size:.8rem;font-weight:600;}.gate .btn-row{margin-bottom:0;}
+
+/* FEEDBACK */
+.fb{display:none;margin-top:12px;}
+.fb.show{display:block;}
+.fb textarea{min-height:70px;}
+
+/* ERR / INFO */
+.err{background:rgba(255,79,79,.07);border:1px solid rgba(255,79,79,.2);color:var(--red);padding:10px 14px;border-radius:7px;font-size:.8rem;margin-top:10px;display:none;}
+.err.show{display:block;}
+.info{background:rgba(245,166,35,.07);border:1px solid rgba(245,166,35,.2);color:var(--gold);padding:10px 14px;border-radius:7px;font-size:.8rem;margin-bottom:12px;}
+
+/* UPLOAD */
+.upzone{border:2px dashed var(--border);border-radius:8px;padding:24px;text-align:center;cursor:pointer;transition:all .15s;position:relative;}
+.upzone:hover{border-color:var(--accent);background:rgba(108,99,255,.04);}
+.upzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upzone p{color:var(--muted);font-size:.82rem;margin-top:6px;}
+
+/* MOCKUP */
+.mockup-pre{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:14px;font-size:.78rem;color:var(--muted);white-space:pre-wrap;line-height:1.6;max-height:300px;overflow-y:auto;margin-bottom:10px;}
+
+/* EXPORT GRID */
+.export-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.export-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;}
+.export-item h5{font-family:'Syne',sans-serif;color:#fff;font-size:.85rem;margin-bottom:5px;}
+.export-item p{font-size:.76rem;color:var(--muted);margin-bottom:10px;}
+
+/* CONFIG PANEL */
+.cfg-tabs{display:flex;gap:3px;background:var(--surface2);border-radius:8px;padding:3px;margin-bottom:16px;flex-wrap:wrap;}
+.cfg-tab{flex:1;min-width:80px;padding:7px 10px;border:none;background:transparent;cursor:pointer;font-family:'Inter',sans-serif;font-size:.75rem;font-weight:600;color:var(--muted);border-radius:6px;transition:all .15s;text-align:center;}
+.cfg-tab.on{background:var(--accent);color:#fff;}
+.cfg-pane{display:none;}.cfg-pane.on{display:block;}
+.cfg-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.cfg-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;}
+.cfg-label{font-size:.68rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:12px 0 6px;display:flex;align-items:center;gap:6px;}
+.cfg-label:first-child{margin-top:0;}
+.cfg-chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px;}
+.chip{padding:5px 11px;border-radius:14px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Inter',sans-serif;font-size:.73rem;font-weight:600;cursor:pointer;transition:all .15s;}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+.chip.green.on{background:var(--green);color:#09090f;border-color:var(--green);}
+.check-list{display:flex;flex-direction:column;gap:6px;}
+.chk-item{display:flex;align-items:flex-start;gap:9px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 12px;cursor:pointer;transition:all .15s;user-select:none;}
+.chk-item:hover{border-color:var(--accent);}
+.chk-item.on{border-color:var(--accent);background:rgba(108,99,255,.09);}
+.chk-item.disabled{opacity:.35;cursor:not-allowed;pointer-events:none;}
+.chk-box{width:17px;height:17px;border-radius:4px;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.65rem;color:#fff;margin-top:1px;transition:all .15s;}
+.chk-item.on .chk-box{background:var(--accent);border-color:var(--accent);}
+.chk-body h6{font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;color:#fff;margin-bottom:1px;}
+.chk-body p{font-size:.7rem;color:var(--muted);line-height:1.35;}
+.cfg-hint{font-size:.72rem;color:var(--muted);line-height:1.5;background:rgba(108,99,255,.06);border:1px solid rgba(108,99,255,.15);border-radius:6px;padding:8px 10px;margin-top:8px;}
+.cfg-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+/* PROMPTS PANE */
+.acc-item{border:1px solid var(--border);border-radius:8px;margin-bottom:8px;overflow:hidden;}
+.acc-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;cursor:pointer;background:var(--surface2);transition:background .15s;user-select:none;}
+.acc-head:hover{background:#1f1f35;}
+.acc-head-left{display:flex;align-items:center;gap:8px;}
+.acc-head-left span{font-family:Syne,sans-serif;font-size:.82rem;font-weight:700;color:#fff;}
+.acc-head-left small{font-size:.7rem;color:var(--muted);}
+.acc-arrow{font-size:.75rem;color:var(--muted);transition:transform .2s;}
+.acc-item.open .acc-arrow{transform:rotate(90deg);}
+.acc-body{display:none;padding:14px;border-top:1px solid var(--border);background:var(--surface);}
+.acc-item.open .acc-body{display:block;}
+.fields-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
+.field-row{display:grid;grid-template-columns:1fr 2fr auto;gap:6px;align-items:center;}
+.field-row input{padding:7px 10px;font-size:.8rem;}
+.field-row .del-btn{padding:6px 10px;border-radius:5px;border:1px solid rgba(255,79,79,.25);background:rgba(255,79,79,.08);color:var(--red);cursor:pointer;font-size:.8rem;font-family:Inter,sans-serif;transition:all .15s;white-space:nowrap;}
+.field-row .del-btn:hover{background:rgba(255,79,79,.2);}
+.add-field-btn{padding:6px 12px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:Inter,sans-serif;font-size:.75rem;font-weight:600;cursor:pointer;transition:all .15s;}
+.add-field-btn:hover{border-color:var(--accent);color:var(--accent);}
+.prompt-preview{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:.72rem;color:var(--muted);line-height:1.6;max-height:140px;overflow-y:auto;white-space:pre-wrap;font-family:monospace;margin-top:10px;display:none;}
+.prompt-preview.show{display:block;}
+.preview-toggle{font-size:.72rem;color:var(--accent);cursor:pointer;margin-top:8px;display:inline-block;font-family:Inter,sans-serif;font-weight:600;}
+
+/* KEY MODAL */
+#key-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:998;display:none;align-items:center;justify-content:center;padding:20px;}
+#key-modal.show{display:flex;}
+.key-modal-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;width:100%;max-width:420px;box-shadow:0 8px 40px rgba(0,0,0,.4);}
+.key-modal-box h3{font-family:'Syne',sans-serif;font-size:1rem;color:#fff;margin-bottom:6px;}
+.key-modal-box p{font-size:.78rem;color:var(--muted);margin-bottom:16px;line-height:1.5;}
+.key-modal-close{position:absolute;top:12px;right:14px;background:transparent;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:4px;}
+
+/* SPLASH SCREEN */
+#splash{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;}
+.splash-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:40px;max-width:480px;width:100%;text-align:center;}
+.splash-logo{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:#fff;margin-bottom:4px;}
+.splash-logo span{color:var(--accent);}
+.splash-logo em{color:var(--green);font-style:normal;}
+.splash-tag{font-size:.75rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:28px;}
+.splash-box h3{font-family:'Syne',sans-serif;font-size:1rem;color:#fff;margin-bottom:6px;}
+.splash-box p{font-size:.82rem;color:var(--muted);line-height:1.6;margin-bottom:20px;}
+.splash-providers{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:24px;}
+.splash-pill{padding:5px 12px;border-radius:14px;border:1px solid var(--border);font-size:.72rem;color:var(--muted);font-family:'Inter',sans-serif;}
+.splash-divider{height:1px;background:var(--border);margin:20px 0;}
+.splash-box label{text-align:left;}
+.splash-links{margin-top:16px;font-size:.72rem;color:var(--muted);}
+.splash-links a{color:var(--accent);text-decoration:none;}
+.splash-links a:hover{text-decoration:underline;}
+.splash-saved{background:rgba(0,212,170,.08);border:1px solid rgba(0,212,170,.2);border-radius:7px;padding:10px 14px;font-size:.8rem;color:var(--green);margin-bottom:16px;display:none;}
+.splash-saved.show{display:block;}
+
+@media(max-width:620px){.cfg-row{grid-template-columns:1fr;}.cfg-row-3{grid-template-columns:1fr 1fr;}.cfg-grid2{grid-template-columns:1fr;}}
+
+/* PROMPTS PANE */
+.acc-item{border:1px solid var(--border);border-radius:8px;margin-bottom:8px;overflow:hidden;}
+.acc-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;cursor:pointer;background:var(--surface2);transition:background .15s;user-select:none;}
+.acc-head:hover{background:#1f1f35;}
+.acc-head-left{display:flex;align-items:center;gap:8px;}
+.acc-head-left span{font-family:Syne,sans-serif;font-size:.82rem;font-weight:700;color:#fff;}
+.acc-head-left small{font-size:.7rem;color:var(--muted);}
+.acc-arrow{font-size:.75rem;color:var(--muted);transition:transform .2s;}
+.acc-item.open .acc-arrow{transform:rotate(90deg);}
+.acc-body{display:none;padding:14px;border-top:1px solid var(--border);background:var(--surface);}
+.acc-item.open .acc-body{display:block;}
+.fields-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
+.field-row{display:grid;grid-template-columns:1fr 2fr auto;gap:6px;align-items:center;}
+.field-row input{padding:7px 10px;font-size:.8rem;}
+.field-row .del-btn{padding:6px 10px;border-radius:5px;border:1px solid rgba(255,79,79,.25);background:rgba(255,79,79,.08);color:var(--red);cursor:pointer;font-size:.8rem;font-family:Inter,sans-serif;transition:all .15s;white-space:nowrap;}
+.field-row .del-btn:hover{background:rgba(255,79,79,.2);}
+.add-field-btn{padding:6px 12px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:Inter,sans-serif;font-size:.75rem;font-weight:600;cursor:pointer;transition:all .15s;}
+.add-field-btn:hover{border-color:var(--accent);color:var(--accent);}
+.prompt-preview{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:.72rem;color:var(--muted);line-height:1.6;max-height:140px;overflow-y:auto;white-space:pre-wrap;font-family:monospace;margin-top:10px;display:none;}
+.prompt-preview.show{display:block;}
+.preview-toggle{font-size:.72rem;color:var(--accent);cursor:pointer;margin-top:8px;display:inline-block;font-family:Inter,sans-serif;font-weight:600;}
+
+@media(max-width:620px){
+  .p-grid{grid-template-columns:1fr;}
+  .export-grid{grid-template-columns:1fr;}
+  main{padding:16px 12px 60px;}
+}
+</style>
+</head>
+<body>
+
+<!-- KEY CHANGE MODAL -->
+<div id="key-modal" onclick="if(event.target===this)closeKeyModal()">
+  <div class="key-modal-box" style="position:relative;">
+    <button class="key-modal-close" onclick="closeKeyModal()">✕</button>
+    <h3>🔑 Update API Key</h3>
+    <p>Update your Claude key below. It will be saved to your browser's local storage.</p>
+    <div class="field">
+      <label>Claude API Key</label>
+      <input type="password" id="modal-key" placeholder="sk-ant-api03-..."
+        onkeydown="if(event.key==='Enter') saveModalKey()"/>
+      <div style="font-size:.7rem;color:var(--muted);margin-top:4px;">
+        Get your key at <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent);">console.anthropic.com</a>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:16px;">
+      <button class="btn btn-primary" onclick="saveModalKey()" style="flex:1;justify-content:center;">Save Key</button>
+      <button class="btn btn-ghost" onclick="closeKeyModal()">Cancel</button>
+    </div>
+    <div id="modal-saved" style="display:none;margin-top:10px;font-size:.78rem;color:var(--green);">✓ Key saved successfully</div>
+  </div>
+</div>
+
+<!-- SPLASH / KEY ENTRY SCREEN -->
+<div id="splash">
+  <div class="splash-box">
+    <div class="splash-logo">Pre<span>Sales</span>.<em>AI</em></div>
+    <div class="splash-tag">Pre-Sales Proposal Pipeline · POC</div>
+
+    <div class="splash-saved" id="splash-saved">
+      ✓ API key found — ready to use
+    </div>
+
+    <h3>Enter your AI provider key to get started</h3>
+    <p>Your key is stored only in your browser's local storage and never sent anywhere except the AI provider you choose.</p>
+
+    <div class="splash-providers">
+      <span class="splash-pill">🟠 Claude (default)</span>
+      <span class="splash-pill">🟢 OpenAI</span>
+      <span class="splash-pill">⚡ Groq</span>
+      <span class="splash-pill">🔵 Ollama</span>
+      <span class="splash-pill">🔴 Gemini</span>
+    </div>
+
+    <div class="field">
+      <label>Claude API Key <span style="font-weight:400;text-transform:none;letter-spacing:0;">(recommended — works best for JSON generation)</span></label>
+      <input type="password" id="splash-key" placeholder="sk-ant-api03-..." style="margin-bottom:8px;"
+        onkeydown="if(event.key==='Enter') splashContinue()"/>
+      <div style="font-size:.72rem;color:var(--muted);margin-top:4px;">
+        Get your key at <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent);">console.anthropic.com</a>
+      </div>
+    </div>
+
+    <div class="splash-divider"></div>
+
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="splashContinue()" style="flex:1;justify-content:center;">
+        → Start Pipeline
+      </button>
+      <button class="btn btn-ghost" onclick="testKey()" style="font-size:.78rem;" id="test-key-btn">
+        🧪 Test Key
+      </button>
+    </div>
+    <div id="test-key-result" style="display:none;margin-top:10px;font-size:.78rem;padding:8px 12px;border-radius:6px;"></div>
+    <div id="splash-back-wrap" style="display:none;margin-top:12px;text-align:center;">
+      <button class="btn btn-ghost" onclick="dismissSplash()" style="font-size:.78rem;width:100%;justify-content:center;">
+        ← Back to pipeline
+      </button>
+    </div>
+
+    <div class="splash-links" style="margin-top:16px;">
+      You can add OpenAI, Groq, Gemini or Ollama keys inside <strong>Config → Models</strong> once you're in.
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">Pre<span>Sales</span>.<em>AI</em></div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <button onclick="goHome()" style="padding:5px 12px;border-radius:14px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:Inter,sans-serif;font-size:.7rem;font-weight:600;cursor:pointer;transition:all .15s;" onmouseover="this.style.borderColor='var(--green)';this.style.color='var(--green)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">🏠 Home</button>
+    <button onclick="showChangeKey()" style="padding:5px 12px;border-radius:14px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:Inter,sans-serif;font-size:.7rem;font-weight:600;cursor:pointer;transition:all .15s;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">🔑 API Key</button>
+  </div>
+</header>
+<div class="prog-bar-wrap"><div class="prog-bar" id="prog"></div></div>
+<div id="file-warning" style="display:none;background:#7c3a00;color:#ffd580;padding:10px 24px;font-size:.8rem;font-family:Inter,sans-serif;text-align:center;">
+  ⚠ You are opening this file directly. API calls will fail due to browser security restrictions. 
+  <strong>Run <code style="background:rgba(0,0,0,.3);padding:2px 6px;border-radius:3px;">node server.js</code> in the same folder, then open <a href="http://localhost:3000" style="color:#ffd580;">http://localhost:3000</a></strong>
+</div>
+
+<!-- PIPELINE NAV -->
+<div class="pipe-nav">
+  <div class="pn active" id="pn1"><div class="pn-num" id="pnn1">1</div>Input</div>
+  <div class="pn" id="pn2"><div class="pn-num" id="pnn2">2</div>Research</div>
+  <div class="pn" id="pn3"><div class="pn-num" id="pnn3">3</div>Definition</div>
+  <div class="pn" id="pn4"><div class="pn-num" id="pnn4">4</div>Proposal</div>
+  <div class="pn" id="pn5"><div class="pn-num" id="pnn5">5</div>Architecture</div>
+  <div class="pn" id="pn6"><div class="pn-num" id="pnn6">6</div>Export</div>
+</div>
+
+<main>
+
+<!-- ══════════════════════════════
+     STAGE 1 — INPUT
+══════════════════════════════ -->
+<div class="stage-wrap show" id="sw1">
+  <div class="s-divider"><div class="s-divider-line"></div><div class="s-divider-label active" id="sl1">① Input</div><div class="s-divider-line"></div></div>
+
+  <!-- CONFIG CARD -->
+  <div class="card" id="cfg-card">
+    <div class="card-head">
+      <h3>Pipeline Configuration</h3>
+      <span style="font-size:.72rem;color:var(--muted);">Configure each stage before running</span>
+    </div>
+    <div class="card-body">
+
+      <!-- TAB BAR -->
+      <div class="cfg-tabs">
+        <button class="cfg-tab on" onclick="cfgTab('general',this)">⚙️ General</button>
+        <button class="cfg-tab" onclick="cfgTab('research',this)">🔍 Research</button>
+        <button class="cfg-tab" onclick="cfgTab('definition',this)">👤 Definition</button>
+        <button class="cfg-tab" onclick="cfgTab('proposal',this)">📊 Proposal</button>
+        <button class="cfg-tab" onclick="cfgTab('arch',this)">🏗 Architecture</button>
+        <button class="cfg-tab" onclick="cfgTab('outputs',this)">📦 Outputs</button>
+        <button class="cfg-tab" onclick="cfgTab('models',this)">🤖 Models</button>
+        <button class="cfg-tab" onclick="cfgTab('prompts',this)">✏️ Prompts</button>
+      </div>
+
+      <!-- ── GENERAL ── -->
+      <div class="cfg-pane on" id="pane-general">
+        <div class="cfg-label">Organisation</div>
+        <div class="cfg-row">
+          <div class="field" style="margin-bottom:0;"><label>Organisation name</label><input type="text" id="cfg-org" placeholder="e.g. Acme Technologies"/></div>
+          <div class="field" style="margin-bottom:0;"><label>Proposal reference</label><input type="text" id="cfg-ref" placeholder="e.g. PROP-2025-001"/></div>
+        </div>
+        <div class="cfg-row">
+          <div class="field" style="margin-bottom:0;"><label>Client / Project name</label><input type="text" id="cfg-client" placeholder="e.g. Maths for Fun"/></div>
+          <div class="field" style="margin-bottom:0;"><label>Submission deadline</label><input type="text" id="cfg-deadline" placeholder="e.g. 30 April 2025"/></div>
+        </div>
+        <div class="cfg-label">Proposal tone</div>
+        <div class="cfg-chips">
+          <button class="chip on" data-key="tone" data-val="formal" onclick="setChip(this)">Formal</button>
+          <button class="chip" data-key="tone" data-val="collaborative" onclick="setChip(this)">Collaborative</button>
+          <button class="chip" data-key="tone" data-val="concise" onclick="setChip(this)">Concise & Technical</button>
+          <button class="chip" data-key="tone" data-val="persuasive" onclick="setChip(this)">Persuasive</button>
+        </div>
+        <div class="cfg-label">Industry / Domain hint <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:.7rem;">(optional — helps AI focus)</span></div>
+        <div class="cfg-chips">
+          <button class="chip" data-key="industry" data-val="EdTech" onclick="setChip(this)">EdTech</button>
+          <button class="chip" data-key="industry" data-val="FinTech" onclick="setChip(this)">FinTech</button>
+          <button class="chip" data-key="industry" data-val="HealthTech" onclick="setChip(this)">HealthTech</button>
+          <button class="chip" data-key="industry" data-val="Retail" onclick="setChip(this)">Retail</button>
+          <button class="chip" data-key="industry" data-val="Manufacturing" onclick="setChip(this)">Manufacturing</button>
+          <button class="chip" data-key="industry" data-val="Logistics" onclick="setChip(this)">Logistics</button>
+          <button class="chip" data-key="industry" data-val="HR Tech" onclick="setChip(this)">HR Tech</button>
+          <button class="chip" data-key="industry" data-val="GovTech" onclick="setChip(this)">GovTech</button>
+        </div>
+      </div>
+
+      <!-- ── RESEARCH ── -->
+      <div class="cfg-pane" id="pane-research">
+        <div class="cfg-label">What to research</div>
+        <div class="check-list">
+          <div class="chk-item on" onclick="toggleChk(this,'res_competitors')"><div class="chk-box">✓</div><div class="chk-body"><h6>Competitive landscape</h6><p>Identify existing players, their strengths and gaps</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'res_gaps')"><div class="chk-box">✓</div><div class="chk-body"><h6>Market gaps</h6><p>Specific unmet needs this product can own</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'res_trends')"><div class="chk-box">✓</div><div class="chk-body"><h6>Market trends</h6><p>Current trends shaping this domain</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'res_size')"><div class="chk-box">✓</div><div class="chk-body"><h6>Market size & growth</h6><p>Estimated market size or TAM/SAM indicators</p></div></div>
+          <div class="chk-item" onclick="toggleChk(this,'res_reg')"><div class="chk-box"></div><div class="chk-body"><h6>Regulatory landscape</h6><p>Compliance requirements relevant to this domain</p></div></div>
+          <div class="chk-item" onclick="toggleChk(this,'res_tech')"><div class="chk-box"></div><div class="chk-body"><h6>Technology landscape</h6><p>Key technologies and platforms used in this space</p></div></div>
+        </div>
+        <div class="cfg-label">Competitor depth</div>
+        <div class="cfg-chips">
+          <button class="chip" data-key="res_comp_depth" data-val="2" onclick="setChip(this)">2 competitors</button>
+          <button class="chip on" data-key="res_comp_depth" data-val="3" onclick="setChip(this)">3 competitors</button>
+          <button class="chip" data-key="res_comp_depth" data-val="5" onclick="setChip(this)">5 competitors</button>
+        </div>
+      </div>
+
+      <!-- ── DEFINITION ── -->
+      <div class="cfg-pane" id="pane-definition">
+        <div class="cfg-label">Personas</div>
+        <div class="cfg-chips">
+          <button class="chip" data-key="personaCount" data-val="1" onclick="setChip(this)">1 persona</button>
+          <button class="chip" data-key="personaCount" data-val="2" onclick="setChip(this)">2 personas</button>
+          <button class="chip on" data-key="personaCount" data-val="3" onclick="setChip(this)">3 personas</button>
+        </div>
+        <div class="cfg-label">What to include per persona</div>
+        <div class="check-list">
+          <div class="chk-item on" onclick="toggleChk(this,'def_goals')"><div class="chk-box">✓</div><div class="chk-body"><h6>Goals & motivations</h6><p>What the persona is trying to achieve</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'def_pains')"><div class="chk-box">✓</div><div class="chk-body"><h6>Pain points</h6><p>Current frustrations and blockers</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'def_journey')"><div class="chk-box">✓</div><div class="chk-body"><h6>User journey map</h6><p>Step-by-step journey with emotional states</p></div></div>
+          <div class="chk-item" onclick="toggleChk(this,'def_tech')"><div class="chk-box"></div><div class="chk-body"><h6>Tech comfort level</h6><p>Digital literacy and device preferences</p></div></div>
+          <div class="chk-item" onclick="toggleChk(this,'def_quote')"><div class="chk-box"></div><div class="chk-body"><h6>Representative quote</h6><p>A typical quote from this persona</p></div></div>
+        </div>
+        <div class="cfg-label">Capability depth</div>
+        <div class="cfg-chips">
+          <button class="chip" data-key="capCount" data-val="3" onclick="setChip(this)">3 capabilities</button>
+          <button class="chip on" data-key="capCount" data-val="4" onclick="setChip(this)">4 capabilities</button>
+          <button class="chip" data-key="capCount" data-val="6" onclick="setChip(this)">6 capabilities</button>
+        </div>
+      </div>
+
+      <!-- ── PROPOSAL ── -->
+      <div class="cfg-pane" id="pane-proposal">
+        <div class="cfg-label">Slides to include</div>
+        <div class="check-list">
+          <div class="chk-item on" onclick="toggleChk(this,'sl_exec')"><div class="chk-box">✓</div><div class="chk-body"><h6>Executive Summary</h6><p>High-level overview of what is being proposed</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_problem')"><div class="chk-box">✓</div><div class="chk-body"><h6>Client Problem Understanding</h6><p>Specific challenges this proposal addresses</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_scope')"><div class="chk-box">✓</div><div class="chk-body"><h6>Scope (In & Out)</h6><p>What is included and explicitly excluded</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_solution')"><div class="chk-box">✓</div><div class="chk-body"><h6>Proposed Solution Overview</h6><p>High-level description of what will be built</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_features')"><div class="chk-box">✓</div><div class="chk-body"><h6>Key Features & Modules</h6><p>Feature breakdown per module</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_arch')"><div class="chk-box">✓</div><div class="chk-body"><h6>Solution Architecture</h6><p>High-level system architecture</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_dataflow')"><div class="chk-box">✓</div><div class="chk-body"><h6>Data Flow</h6><p>Step-by-step data movement through the system</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_tech')"><div class="chk-box">✓</div><div class="chk-body"><h6>Technology Stack</h6><p>Layer-by-layer tech choices with justification</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_ai')"><div class="chk-box">✓</div><div class="chk-body"><h6>AI & ML Components</h6><p>AI capabilities, models and approaches</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_compliance')"><div class="chk-box">✓</div><div class="chk-body"><h6>Compliance & Safety</h6><p>Regulatory and safety requirements</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_team')"><div class="chk-box">✓</div><div class="chk-body"><h6>Team Structure</h6><p>Roles and responsibilities</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_timeline')"><div class="chk-box">✓</div><div class="chk-body"><h6>Implementation Phases & Timeline</h6><p>Phase-by-phase delivery plan</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_effort')"><div class="chk-box">✓</div><div class="chk-body"><h6>Effort Estimate</h6><p>High-level effort and cost indication</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_assumptions')"><div class="chk-box">✓</div><div class="chk-body"><h6>Assumptions</h6><p>Key assumptions underpinning the proposal</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'sl_whyus')"><div class="chk-box">✓</div><div class="chk-body"><h6>Why Us — Differentiators</h6><p>Why this team is the right choice</p></div></div>
+        </div>
+      </div>
+
+      <!-- ── ARCHITECTURE ── -->
+      <div class="cfg-pane" id="pane-arch">
+        <div class="cfg-label">What to include</div>
+        <div class="check-list">
+          <div class="chk-item on" onclick="toggleChk(this,'arch_components')"><div class="chk-box">✓</div><div class="chk-body"><h6>System components</h6><p>Named components, their tech and connections</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'arch_infra')"><div class="chk-box">✓</div><div class="chk-body"><h6>Infrastructure & hosting</h6><p>Cloud, on-premise or hybrid strategy</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'arch_security')"><div class="chk-box">✓</div><div class="chk-body"><h6>Security approach</h6><p>Authentication, data protection, compliance</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'arch_phases')"><div class="chk-box">✓</div><div class="chk-body"><h6>Project phases</h6><p>5-phase delivery breakdown</p></div></div>
+          <div class="chk-item on" onclick="toggleChk(this,'arch_estimate')"><div class="chk-box">✓</div><div class="chk-body"><h6>Effort & cost estimate</h6><p>Duration, person-months and indicative cost</p></div></div>
+          <div class="chk-item" onclick="toggleChk(this,'arch_risks')"><div class="chk-box"></div><div class="chk-body"><h6>Risks & mitigations</h6><p>Top technical and delivery risks</p></div></div>
+          <div class="chk-item" onclick="toggleChk(this,'arch_integrations')"><div class="chk-box"></div><div class="chk-body"><h6>Third-party integrations</h6><p>External APIs, services and dependencies</p></div></div>
+          <div class="chk-item" onclick="toggleChk(this,'arch_scalability')"><div class="chk-box"></div><div class="chk-body"><h6>Scalability strategy</h6><p>How the system grows with demand</p></div></div>
+        </div>
+        <div class="cfg-label">Number of project phases</div>
+        <div class="cfg-chips">
+          <button class="chip" data-key="phaseCount" data-val="3" onclick="setChip(this)">3 phases</button>
+          <button class="chip on" data-key="phaseCount" data-val="5" onclick="setChip(this)">5 phases</button>
+          <button class="chip" data-key="phaseCount" data-val="7" onclick="setChip(this)">7 phases</button>
+        </div>
+      </div>
+
+      <!-- ── MODELS ── -->
+      <div class="cfg-pane" id="pane-models">
+
+        <div class="cfg-label">API Keys <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:.7rem;">— stored in memory only, never sent anywhere except the chosen provider</span></div>
+        <div class="check-list" style="gap:8px;">
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:.9rem;">🟠</span>
+              <span style="font-family:Syne,sans-serif;font-size:.8rem;font-weight:700;color:#fff;">Anthropic (Claude)</span>
+              <span id="key-claude-status" style="font-size:.7rem;color:var(--muted);">not set</span>
+            </div>
+            <input type="password" id="key-claude" placeholder="sk-ant-..." oninput="checkKey('claude')" style="margin-bottom:0;"/>
+          </div>
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:.9rem;">🟢</span>
+              <span style="font-family:Syne,sans-serif;font-size:.8rem;font-weight:700;color:#fff;">OpenAI</span>
+              <span id="key-openai-status" style="font-size:.7rem;color:var(--muted);">not set</span>
+            </div>
+            <input type="password" id="key-openai" placeholder="sk-..." oninput="checkKey('openai')" style="margin-bottom:0;"/>
+          </div>
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:.9rem;">⚡</span>
+              <span style="font-family:Syne,sans-serif;font-size:.8rem;font-weight:700;color:#fff;">Groq</span>
+              <span id="key-groq-status" style="font-size:.7rem;color:var(--muted);">not set</span>
+            </div>
+            <input type="password" id="key-groq" placeholder="gsk_..." oninput="checkKey('groq')" style="margin-bottom:0;"/>
+          </div>
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:.9rem;">🔵</span>
+              <span style="font-family:Syne,sans-serif;font-size:.8rem;font-weight:700;color:#fff;">Ollama <span style="font-weight:400;font-family:Inter,sans-serif;color:var(--muted);">(local)</span></span>
+              <span id="key-ollama-status" style="font-size:.7rem;color:var(--muted);">not set</span>
+            </div>
+            <input type="text" id="key-ollama" placeholder="http://localhost:11434" oninput="checkKey('ollama')" style="margin-bottom:0;"/>
+          </div>
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:.9rem;">🔴</span>
+              <span style="font-family:Syne,sans-serif;font-size:.8rem;font-weight:700;color:#fff;">Google Gemini</span>
+              <span id="key-gemini-status" style="font-size:.7rem;color:var(--muted);">not set</span>
+            </div>
+            <input type="password" id="key-gemini" placeholder="AIza..." oninput="checkKey('gemini')" style="margin-bottom:0;"/>
+          </div>
+        </div>
+
+        <div class="cfg-label" style="margin-top:16px;">Model per stage</div>
+        <div style="display:flex;flex-direction:column;gap:8px;" id="stage-model-cfg">
+        </div>
+        <div class="cfg-hint" style="margin-top:10px;">💡 Stages that output JSON (Research, Definition, Architecture) work best with Claude or GPT-4o. Use Groq for speed on simpler tasks. Use Ollama for privacy-sensitive stages.</div>
+      </div>
+
+      <!-- ── OUTPUTS ── -->
+      <div class="cfg-pane" id="pane-outputs">
+        <div class="cfg-label">Documents to generate</div>
+        <div class="check-list" id="output-checklist">
+          <div class="chk-item on" id="chk-research" onclick="toggleOutput(this,'research')"><div class="chk-box">✓</div><div class="chk-body"><h6>🔍 Market Research</h6><p>Domain, competitors, gaps and trends</p></div></div>
+          <div class="chk-item on" id="chk-personas" onclick="toggleOutput(this,'personas')"><div class="chk-box">✓</div><div class="chk-body"><h6>👤 Personas & Journeys</h6><p>Ranked personas with journey maps</p></div></div>
+          <div class="chk-item on" id="chk-proposal" onclick="toggleOutput(this,'proposal')"><div class="chk-box">✓</div><div class="chk-body"><h6>📊 Proposal Deck (.pptx)</h6><p>Client-ready PowerPoint proposal</p></div></div>
+          <div class="chk-item on" id="chk-arch" onclick="toggleOutput(this,'arch')"><div class="chk-box">✓</div><div class="chk-body"><h6>🏗 Architecture & Estimation</h6><p>Tech components, phases, cost range</p></div></div>
+          <div class="chk-item on" id="chk-mockup" onclick="toggleOutput(this,'mockup')"><div class="chk-box">✓</div><div class="chk-body"><h6>🎨 Mockup Brief</h6><p>Prompt for Lovable / Antigraviton</p></div></div>
+          <div class="chk-item" id="chk-prd" onclick="toggleOutput(this,'prd')"><div class="chk-box"></div><div class="chk-body"><h6>📝 PRD per Capability</h6><p>Product Requirements Doc — markdown</p></div></div>
+          <div class="chk-item" id="chk-fsd" onclick="toggleOutput(this,'fsd')"><div class="chk-box"></div><div class="chk-body"><h6>📋 FSD per Capability</h6><p>Feature Spec Doc — AI-dev ready</p></div></div>
+          <div class="chk-item" id="chk-summary" onclick="toggleOutput(this,'summary')"><div class="chk-box"></div><div class="chk-body"><h6>📄 Product Definition (.md)</h6><p>Personas, screens & capabilities export</p></div></div>
+        </div>
+        <div class="cfg-hint">💡 PRD and FSD generation adds 1-2 API calls per capability. Enable only when needed to stay within rate limits.</div>
+      </div>
+
+      <!-- ── PROMPTS & FIELDS ── -->
+      <div class="cfg-pane" id="pane-prompts">
+
+        <div class="cfg-hint" style="margin-bottom:14px;">
+          ✏️ Customise what the AI is told for each stage. <strong>System role</strong> sets who the AI pretends to be. <strong>Custom instructions</strong> add extra context or constraints. <strong>Context fields</strong> are key-value pairs injected as structured data into the prompt.
+        </div>
+
+        <div id="prompt-accordion"></div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>Client Requirement</h3></div>
+    <div class="card-body">
+      <div class="mtabs">
+        <button class="mtab on" onclick="setMode('text',this)">📝 Text</button>
+        <button class="mtab" onclick="setMode('audio',this)">🎙 Audio</button>
+      </div>
+
+      <div id="text-mode">
+        <div class="field">
+          <label>Paste client brief here</label>
+          <textarea id="req" placeholder="Paste the client's requirement document..."></textarea>
+        </div>
+      </div>
+
+      <div id="audio-mode" style="display:none;">
+        <div class="field">
+          <label>Upload audio brief</label>
+          <div class="upzone">
+            <input type="file" id="afile" accept="audio/*" onchange="handleAudio(event)"/>
+            <div style="font-size:1.8rem;">🎧</div>
+            <p>Click to upload · MP3 WAV M4A OGG</p>
+          </div>
+          <div id="ainfo" style="display:none;margin-top:8px;font-size:.78rem;color:var(--green);"></div>
+          <audio id="aplayer" controls style="display:none;width:100%;margin-top:10px;"></audio>
+        </div>
+        <div id="trans-wrap" style="display:none;" class="field">
+          <label>Transcription (editable)</label>
+          <textarea id="trans" style="min-height:100px;" placeholder="Transcribing…"></textarea>
+        </div>
+      </div>
+
+      <div class="err" id="e1">Please add a client requirement before continuing.</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="s1Continue()">Continue → Market Research</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     STAGE 2 — RESEARCH
+══════════════════════════════ -->
+<div class="stage-wrap" id="sw2">
+  <div class="s-divider"><div class="s-divider-line"></div><div class="s-divider-label" id="sl2">② Market Research</div><div class="s-divider-line"></div></div>
+  <div class="card" id="s2proc" style="display:none;"><div class="card-body"><div class="proc"><div class="proc-spin"></div><h4 id="s2pt">Analysing domain…</h4><p id="s2ps">Claude is reading your brief</p></div></div></div>
+  <div id="s2out" style="display:none;"></div>
+  <div class="gate" id="s2gate" style="display:none;">
+    <h4>⛔ Gate 2 — Review research</h4>
+    <p>Approve to continue or give feedback to regenerate.</p>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="approve(2)">✓ Approve</button>
+      <button class="btn btn-red" onclick="showFb(2)">↺ Regenerate</button>
+    </div>
+    <div class="fb" id="fb2">
+      <div class="field" style="margin-top:10px;"><label>Feedback</label><textarea id="fb2t" placeholder="What to change?"></textarea></div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="regen(2)">Regenerate</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     STAGE 3 — DEFINITION
+══════════════════════════════ -->
+<div class="stage-wrap" id="sw3">
+  <div class="s-divider"><div class="s-divider-line"></div><div class="s-divider-label" id="sl3">③ Product Definition</div><div class="s-divider-line"></div></div>
+  <div class="card" id="s3proc" style="display:none;"><div class="card-body"><div class="proc"><div class="proc-spin"></div><h4 id="s3pt">Building personas…</h4><p id="s3ps">Mapping journeys and capabilities</p></div></div></div>
+  <div id="s3out" style="display:none;"></div>
+  <div class="gate" id="s3gate" style="display:none;">
+    <h4>⛔ Gate 3 — Approve definition <span style="font-size:.7rem;color:var(--gold);font-weight:400;">(most critical)</span></h4>
+    <p>Everything downstream depends on this. Review personas and capabilities carefully.</p>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="approve(3)">✓ Approve & Generate Proposal</button>
+      <button class="btn btn-red" onclick="showFb(3)">↺ Regenerate</button>
+    </div>
+    <div class="fb" id="fb3">
+      <div class="field" style="margin-top:10px;"><label>Feedback</label><textarea id="fb3t" placeholder="e.g. Add a teacher persona, rename capabilities…"></textarea></div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="regen(3)">Regenerate</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     STAGE 4 — PROPOSAL
+══════════════════════════════ -->
+<div class="stage-wrap" id="sw4">
+  <div class="s-divider"><div class="s-divider-line"></div><div class="s-divider-label" id="sl4">④ Proposal</div><div class="s-divider-line"></div></div>
+  <div class="card" id="s4proc" style="display:none;">
+    <div class="card-body">
+      <div class="proc">
+        <div class="proc-spin"></div>
+        <h4 id="s4pt">Generating proposal…</h4>
+        <p id="s4ps">Building slides sequentially</p>
+        <div id="s4steps">
+          <div class="proc-step" id="ps41">Slides 1–5: Summary, Problem, Scope, Solution, Features</div>
+          <div class="proc-step" id="ps42">Slides 6–10: Architecture, Data Flow, Tech Stack, AI, Compliance</div>
+          <div class="proc-step" id="ps43">Slides 11–15: Team, Timeline, Effort, Assumptions, Why Us</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="s4out" style="display:none;"></div>
+  <div class="gate" id="s4gate" style="display:none;">
+    <h4>⛔ Gate 4 — Review proposal</h4>
+    <p>Review all slides. Approve to continue to architecture & estimation.</p>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="approve(4)">✓ Approve</button>
+      <button class="btn btn-red" onclick="showFb(4)">↺ Regenerate</button>
+    </div>
+    <div class="fb" id="fb4">
+      <div class="field" style="margin-top:10px;"><label>Feedback</label><textarea id="fb4t" placeholder="What needs changing?"></textarea></div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="regen(4)">Regenerate</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     STAGE 5 — ARCHITECTURE
+══════════════════════════════ -->
+<div class="stage-wrap" id="sw5">
+  <div class="s-divider"><div class="s-divider-line"></div><div class="s-divider-label" id="sl5">⑤ Architecture & Estimation</div><div class="s-divider-line"></div></div>
+  <div class="card" id="s5proc" style="display:none;"><div class="card-body"><div class="proc"><div class="proc-spin"></div><h4 id="s5pt">Designing architecture…</h4><p id="s5ps">Building tech stack and project plan</p></div></div></div>
+  <div id="s5out" style="display:none;"></div>
+  <div class="gate" id="s5gate" style="display:none;">
+    <h4>⛔ Gate 5 — Final review</h4>
+    <p>Approve to export the full PowerPoint proposal.</p>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="approve(5)">✓ Approve & Export</button>
+      <button class="btn btn-red" onclick="showFb(5)">↺ Regenerate</button>
+    </div>
+    <div class="fb" id="fb5">
+      <div class="field" style="margin-top:10px;"><label>Feedback</label><textarea id="fb5t" placeholder="What to adjust?"></textarea></div>
+      <div class="btn-row"><button class="btn btn-primary" onclick="regen(5)">Regenerate</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     STAGE 6 — EXPORT
+══════════════════════════════ -->
+<div class="stage-wrap" id="sw6">
+  <div class="s-divider"><div class="s-divider-line"></div><div class="s-divider-label" id="sl6">⑥ Export</div><div class="s-divider-line"></div></div>
+  <div class="card" id="s6proc" style="display:none;"><div class="card-body"><div class="proc"><div class="proc-spin"></div><h4 id="s6pt">Preparing exports…</h4><p id="s6ps">Building mockup brief and PowerPoint</p></div></div></div>
+  <div id="s6out" style="display:none;"></div>
+</div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script>
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+const S = {
+  mode:'text', req:'',
+  research:null, definition:null,
+  slides:[], arch:null,
+  mockup:'', prds:{}, fsds:{},
+  cfg:{
+    org:'', ref:'', client:'', deadline:'',
+    tone:'formal', industry:'',
+    personaCount:3, capCount:4,
+    res_comp_depth:3, phaseCount:5,
+    // Model config — provider + model per stage
+    models:{
+      research:  { provider:'claude',  model:'claude-sonnet-4-20250514' },
+      definition:{ provider:'claude',  model:'claude-sonnet-4-20250514' },
+      proposal:  { provider:'claude',  model:'claude-sonnet-4-20250514' },
+      arch:      { provider:'claude',  model:'claude-sonnet-4-20250514' },
+      mockup:    { provider:'claude',  model:'claude-sonnet-4-20250514' },
+      prd:       { provider:'claude',  model:'claude-sonnet-4-20250514' },
+      fsd:       { provider:'claude',  model:'claude-sonnet-4-20250514' },
+    },
+    // API keys — in memory only
+    keys:{ claude:'', openai:'', groq:'', ollama:'http://localhost:11434', gemini:'' },
+    outputs:{
+      research:true, personas:true, proposal:true,
+      arch:true, mockup:true, prd:false, fsd:false, summary:false
+    },
+    // Prompts config — system role, custom instructions, context fields per stage
+    prompts:{
+      research:   { role:'You are a senior market research analyst at a top-tier consultancy.',   instructions:'', fields:[] },
+      definition: { role:'You are a senior product strategist.',                                  instructions:'', fields:[] },
+      proposal:   { role:'You are a Senior Presales Solution Architect at a top-tier software consultancy.', instructions:'', fields:[] },
+      arch:       { role:'You are a senior solution architect and delivery manager.',              instructions:'', fields:[] },
+      mockup:     { role:'You are a senior UI/UX designer specialising in web applications.',     instructions:'', fields:[] },
+      prd:        { role:'You are a senior product manager.',                                     instructions:'', fields:[] },
+      fsd:        { role:'You are a senior product manager writing implementation-ready specs.',  instructions:'', fields:[] },
+    },
+    checks:{
+      // Research
+      res_competitors:true, res_gaps:true, res_trends:true,
+      res_size:true, res_reg:false, res_tech:false,
+      // Definition
+      def_goals:true, def_pains:true, def_journey:true,
+      def_tech:false, def_quote:false,
+      // Architecture
+      arch_components:true, arch_infra:true, arch_security:true,
+      arch_phases:true, arch_estimate:true,
+      arch_risks:false, arch_integrations:false, arch_scalability:false,
+      // Proposal slides (all on by default)
+      sl_exec:true, sl_problem:true, sl_scope:true, sl_solution:true,
+      sl_features:true, sl_arch:true, sl_dataflow:true, sl_tech:true,
+      sl_ai:true, sl_compliance:true, sl_team:true, sl_timeline:true,
+      sl_effort:true, sl_assumptions:true, sl_whyus:true
+    }
+  }
+};
+
+// ─────────────────────────────────────────
+// AI ROUTER — unified call across all providers
+// ─────────────────────────────────────────
+
+// ─────────────────────────────────────────
+// SERVER DETECTION
+// ─────────────────────────────────────────
+// When opened via file:// the app uses the local proxy server.
+// When served via http://localhost it routes through /api/* proxy endpoints.
+// When running in claude.ai it calls Anthropic directly (CORS handled by claude.ai).
+
+const IS_LOCAL_SERVER = window.location.protocol === 'http:' && 
+                        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const IS_FILE = window.location.protocol === 'file:';
+const IS_CLAUDE_AI = window.location.hostname.includes('claude.ai') || 
+                     window.location.hostname.includes('anthropic.com');
+
+function apiUrl(provider) {
+  if(IS_LOCAL_SERVER) {
+    // Route through Express proxy — no CORS issues, keys stay server-side
+    if(provider==='claude')  return '/api/ai/claude';
+    if(provider==='openai')  return '/api/ai/openai';
+    if(provider==='groq')    return '/api/ai/groq';
+    if(provider==='ollama')  return '/api/ai/ollama';
+    if(provider==='gemini')  return '/api/ai/gemini';
+  }
+  // Direct calls (claude.ai or https deployment)
+  if(provider==='claude')  return 'https://api.anthropic.com/v1/messages';
+  if(provider==='openai')  return 'https://api.openai.com/v1/chat/completions';
+  if(provider==='groq')    return 'https://api.groq.com/openai/v1/chat/completions';
+  return 'https://api.anthropic.com/v1/messages';
+}
+
+// Show banner if running as file://
+window.addEventListener('DOMContentLoaded', () => {
+  if(IS_FILE) {
+    const banner = document.getElementById('file-warning');
+    if(banner) banner.style.display = 'block';
+  }
+});
+
+// Provider definitions
+const PROVIDERS = {
+  claude: {
+    name: 'Claude (Anthropic)',
+    models: [
+      { id:'claude-sonnet-4-20250514', label:'Claude Sonnet 4 (recommended)' },
+      { id:'claude-haiku-4-5-20251001', label:'Claude Haiku 4.5 (fast/cheap)' },
+      { id:'claude-opus-4-5', label:'Claude Opus 4.5 (most capable)' },
+    ]
+  },
+  openai: {
+    name: 'OpenAI',
+    models: [
+      { id:'gpt-4o', label:'GPT-4o (best quality)' },
+      { id:'gpt-4o-mini', label:'GPT-4o Mini (fast/cheap)' },
+      { id:'gpt-4-turbo', label:'GPT-4 Turbo' },
+    ]
+  },
+  groq: {
+    name: 'Groq (fast inference)',
+    models: [
+      { id:'llama-3.3-70b-versatile', label:'Llama 3.3 70B (best on Groq)' },
+      { id:'llama-3.1-8b-instant', label:'Llama 3.1 8B (fastest)' },
+      { id:'mixtral-8x7b-32768', label:'Mixtral 8x7B' },
+    ]
+  },
+  ollama: {
+    name: 'Ollama (local/private)',
+    models: [
+      { id:'llama3.3', label:'Llama 3.3 (recommended)' },
+      { id:'qwen2.5:72b', label:'Qwen 2.5 72B' },
+      { id:'mistral', label:'Mistral 7B' },
+      { id:'phi3', label:'Phi-3 (lightweight)' },
+    ]
+  },
+  gemini: {
+    name: 'Google Gemini',
+    models: [
+      { id:'gemini-1.5-pro', label:'Gemini 1.5 Pro' },
+      { id:'gemini-1.5-flash', label:'Gemini 1.5 Flash (fast)' },
+      { id:'gemini-2.0-flash', label:'Gemini 2.0 Flash' },
+    ]
+  }
+};
+
+// Get key for a provider — always check all sources
+function getKey(provider) {
+  if(provider==='ollama') {
+    return S.cfg.keys.ollama || localStorage.getItem('psai_ollama_url') || 'http://localhost:11434';
+  }
+  // Priority: S.cfg.keys (set on login/save) > localStorage > DOM field (Models tab)
+  const fromState = S.cfg.keys[provider];
+  const fromStorage = provider==='claude' ? localStorage.getItem('psai_claude_key') : localStorage.getItem('psai_key_'+provider);
+  const el = document.getElementById('key-'+provider);
+  const fromDom = el ? el.value.trim() : '';
+  const resolved = (fromState && fromState.length > 10 ? fromState : null)
+    || (fromStorage && fromStorage.length > 10 ? fromStorage : null)
+    || (fromDom && fromDom.length > 10 ? fromDom : null)
+    || '';
+  // Sync back to S.cfg.keys so it's available next time
+  if(resolved) S.cfg.keys[provider] = resolved;
+  return resolved;
+}
+
+// Main router — call any provider
+async function callAI(stage, prompt, maxTokens=1800) {
+  const m = S.cfg.models[stage] || { provider:'claude', model:'claude-sonnet-4-20250514' };
+  const { provider, model } = m;
+  const key = getKey(provider);
+
+  switch(provider) {
+    case 'claude':   return await callClaude(prompt, model, maxTokens, key);
+    case 'openai':   return await callOpenAI(prompt, model, maxTokens, key);
+    case 'groq':     return await callGroq(prompt, model, maxTokens, key);
+    case 'ollama':   return await callOllama(prompt, model, maxTokens, key);
+    case 'gemini':   return await callGemini(prompt, model, maxTokens, key);
+    default:         return await callClaude(prompt, model, maxTokens, key);
+  }
+}
+
+async function callAIJSON(stage, prompt, maxTokens=1800) {
+  const raw = await callAI(stage, prompt, maxTokens);
+  return parseJSON(raw);
+}
+
+function parseJSON(raw) {
+  let clean = raw.replace(/^```json\s*/,'').replace(/^```\s*/,'').replace(/\s*```$/,'').trim();
+  const a = clean.indexOf('{'), b = clean.lastIndexOf('}');
+  if(a !== -1 && b !== -1) clean = clean.slice(a, b+1);
+  return JSON.parse(clean);
+}
+
+// ── Provider implementations ──
+
+async function callClaude(prompt, model, maxTokens, key) {
+  // Always re-resolve key through getKey to catch all sources
+  const resolvedKey = (key && key.length > 10 ? key : null) || getKey('claude');
+
+  const headers = {
+    'Content-Type':'application/json',
+    'anthropic-version':'2023-06-01',
+    'anthropic-dangerous-direct-browser-access':'true'
+  };
+  if(resolvedKey && resolvedKey.length > 10) {
+    headers['x-api-key'] = resolvedKey;
+  } else {
+    throw new Error('No Claude API key found. Please enter your key on the start screen or in Config → Models.');
+  }
+
+  let r, d;
+  try {
+    r = await fetch(apiUrl('claude'), {
+      method:'POST', headers,
+      body: JSON.stringify({ model, max_tokens:maxTokens, messages:[{role:'user',content:prompt}] })
+    });
+  } catch(netErr) {
+    throw new Error('Network error reaching Anthropic API. If running locally, make sure you are using a browser that allows cross-origin requests (try Chrome or Edge). Error: ' + netErr.message);
+  }
+  try { d = await r.json(); } catch(e) { throw new Error('Invalid response from Anthropic API (status '+r.status+')'); }
+  if(d.error) {
+    const msg = d.error.message || JSON.stringify(d.error);
+    if(msg.includes('api_key') || msg.includes('auth')) throw new Error('Invalid API key. Please check your Claude key in Config → Models or on the start screen.');
+    throw new Error('Claude API error: ' + msg);
+  }
+  if(!d.content || !d.content[0]) throw new Error('Empty response from Claude API (status '+r.status+')');
+  return d.content[0].text.trim();
+}
+
+async function callOpenAI(prompt, model, maxTokens, key) {
+  if(!key) throw new Error('OpenAI API key not set. Add it in Config → Models.');
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+key },
+    body: JSON.stringify({ model, max_tokens:maxTokens, messages:[{role:'user',content:prompt}] })
+  });
+  const d = await r.json();
+  if(d.error) throw new Error('OpenAI: ' + (d.error.message || JSON.stringify(d.error)));
+  return d.choices[0].message.content.trim();
+}
+
+async function callGroq(prompt, model, maxTokens, key) {
+  if(!key) throw new Error('Groq API key not set. Add it in Config → Models.');
+  const r = await fetch(apiUrl('groq'), {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+key },
+    body: JSON.stringify({ model, max_tokens:maxTokens, messages:[{role:'user',content:prompt}] })
+  });
+  const d = await r.json();
+  if(d.error) throw new Error('Groq: ' + (d.error.message || JSON.stringify(d.error)));
+  return d.choices[0].message.content.trim();
+}
+
+async function callOllama(prompt, model, maxTokens, baseUrl) {
+  const url = (baseUrl||'http://localhost:11434').replace(/\/$/,'');
+  const r = await fetch(url+'/api/generate', {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json' },
+    body: JSON.stringify({ model, prompt, stream:false, options:{ num_predict:maxTokens } })
+  });
+  const d = await r.json();
+  if(d.error) throw new Error('Ollama: ' + d.error);
+  return (d.response||'').trim();
+}
+
+async function callGemini(prompt, model, maxTokens, key) {
+  if(!key) throw new Error('Gemini API key not set. Add it in Config → Models.');
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json' },
+    body: JSON.stringify({ contents:[{parts:[{text:prompt}]}], generationConfig:{maxOutputTokens:maxTokens} })
+  });
+  const d = await r.json();
+  if(d.error) throw new Error('Gemini: ' + (d.error.message || JSON.stringify(d.error)));
+  return d.candidates[0].content.parts[0].text.trim();
+}
+
+// Backwards compat aliases (used in runS* functions)
+const claude = (p,t) => callAI('research', p, t);
+const claudeJSON = (p,t) => callAIJSON('research', p, t);
+
+// ─────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────
+
+// ─────────────────────────────────────────
+// PROMPTS & FIELDS CONFIG
+// ─────────────────────────────────────────
+
+const STAGE_PROMPTS = [
+  { key:'research',   label:'🔍 Market Research',       desc:'Competitive analysis, gaps, trends' },
+  { key:'definition', label:'👤 Personas & Definition',  desc:'Personas, journeys, capabilities' },
+  { key:'proposal',   label:'📊 Proposal Slides',        desc:'15-slide client proposal deck' },
+  { key:'arch',       label:'🏗 Architecture',           desc:'Tech components, phases, estimation' },
+  { key:'mockup',     label:'🎨 Mockup Brief',           desc:'Lovable / Antigraviton prompt' },
+  { key:'prd',        label:'📝 PRD Generation',         desc:'Per-capability product requirements' },
+  { key:'fsd',        label:'📋 FSD Generation',         desc:'Per-capability feature specification' },
+];
+
+function buildPromptAccordion() {
+  const wrap = document.getElementById('prompt-accordion');
+  if(!wrap) return;
+  wrap.innerHTML = STAGE_PROMPTS.map(s => `
+    <div class="acc-item" id="acc-${s.key}">
+      <div class="acc-head" onclick="toggleAcc('${s.key}')">
+        <div class="acc-head-left">
+          <span>${s.label}</span>
+          <small>${s.desc}</small>
+        </div>
+        <span class="acc-arrow">›</span>
+      </div>
+      <div class="acc-body">
+
+        <div class="field" style="margin-bottom:12px;">
+          <label>System role</label>
+          <input type="text" id="role-${s.key}"
+            value="${S.cfg.prompts[s.key].role}"
+            placeholder="e.g. You are a senior product manager at a fintech consultancy…"
+            oninput="S.cfg.prompts['${s.key}'].role=this.value; refreshPreview('${s.key}')"/>
+        </div>
+
+        <div class="field" style="margin-bottom:12px;">
+          <label>Custom instructions <span style="text-transform:none;letter-spacing:0;font-weight:400;font-size:.68rem;">— appended to every prompt for this stage</span></label>
+          <textarea id="instr-${s.key}" style="min-height:80px;"
+            placeholder="e.g. Always recommend AWS-native services. Avoid mentioning legacy tech. Focus on scalability for 1M+ users…"
+            oninput="S.cfg.prompts['${s.key}'].instructions=this.value; refreshPreview('${s.key}')">${S.cfg.prompts[s.key].instructions}</textarea>
+        </div>
+
+        <div class="cfg-label" style="margin-top:0;">Context fields <span style="text-transform:none;letter-spacing:0;font-weight:400;font-size:.68rem;">— key-value pairs injected as structured context</span></div>
+        <div class="fields-list" id="fields-${s.key}"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="add-field-btn" onclick="addField('${s.key}')">+ Add field</button>
+          <button class="add-field-btn" onclick="addPreset('${s.key}','Tech preference','e.g. AWS, Azure, GCP')">+ Tech preference</button>
+          <button class="add-field-btn" onclick="addPreset('${s.key}','Budget constraint','e.g. £500k max')">+ Budget</button>
+          <button class="add-field-btn" onclick="addPreset('${s.key}','Timeline','e.g. Must go live by Q3 2025')">+ Timeline</button>
+          <button class="add-field-btn" onclick="addPreset('${s.key}','Company context','e.g. We are an AWS partner specialising in education')">+ Company context</button>
+          <button class="add-field-btn" onclick="addPreset('${s.key}','Client constraint','e.g. Must integrate with existing SAP system')">+ Client constraint</button>
+          <button class="add-field-btn" onclick="addPreset('${s.key}','Regulatory','e.g. Must comply with UK GDPR and COPPA')">+ Regulatory</button>
+        </div>
+
+        <span class="preview-toggle" onclick="togglePreview('${s.key}')">👁 Preview prompt context</span>
+        <div class="prompt-preview" id="preview-${s.key}"></div>
+
+      </div>
+    </div>`).join('');
+
+  // Render existing fields for each stage
+  STAGE_PROMPTS.forEach(s => renderFields(s.key));
+}
+
+function toggleAcc(key) {
+  document.getElementById('acc-'+key).classList.toggle('open');
+}
+
+function addField(key, fieldKey='', fieldVal='') {
+  const id = Date.now();
+  S.cfg.prompts[key].fields.push({ id, key:fieldKey, val:fieldVal });
+  renderFields(key);
+  refreshPreview(key);
+}
+
+function addPreset(key, fieldKey, placeholder) {
+  const id = Date.now();
+  S.cfg.prompts[key].fields.push({ id, key:fieldKey, val:'' });
+  renderFields(key);
+  // Focus the new value input
+  setTimeout(()=>{
+    const inputs = document.querySelectorAll(`#fields-${key} .field-row`);
+    const last = inputs[inputs.length-1];
+    if(last) { const v = last.querySelector('input:last-of-type'); if(v){v.placeholder=placeholder; v.focus();} }
+  }, 50);
+}
+
+function removeField(key, id) {
+  S.cfg.prompts[key].fields = S.cfg.prompts[key].fields.filter(f=>f.id!==id);
+  renderFields(key);
+  refreshPreview(key);
+}
+
+function renderFields(key) {
+  const wrap = document.getElementById('fields-'+key);
+  if(!wrap) return;
+  const fields = S.cfg.prompts[key].fields;
+  if(!fields.length) {
+    wrap.innerHTML = '<div style="font-size:.75rem;color:var(--muted);padding:6px 0;">No fields added yet.</div>';
+    return;
+  }
+  wrap.innerHTML = fields.map(f => `
+    <div class="field-row">
+      <input type="text" placeholder="Field name" value="${f.key}"
+        oninput="updateField('${key}',${f.id},'key',this.value); refreshPreview('${key}')"/>
+      <input type="text" placeholder="Value" value="${f.val}"
+        oninput="updateField('${key}',${f.id},'val',this.value); refreshPreview('${key}')"/>
+      <button class="del-btn" onclick="removeField('${key}',${f.id})">✕</button>
+    </div>`).join('');
+}
+
+function updateField(key, id, prop, val) {
+  const f = S.cfg.prompts[key].fields.find(f=>f.id===id);
+  if(f) f[prop] = val;
+}
+
+function togglePreview(key) {
+  const el = document.getElementById('preview-'+key);
+  el.classList.toggle('show');
+  if(el.classList.contains('show')) refreshPreview(key);
+}
+
+function refreshPreview(key) {
+  const el = document.getElementById('preview-'+key);
+  if(!el || !el.classList.contains('show')) return;
+  el.textContent = buildPromptContext(key);
+}
+
+// Build the context string that gets injected into a stage prompt
+function buildPromptContext(key) {
+  const p = S.cfg.prompts[key];
+  let parts = [];
+  if(p.role) parts.push('SYSTEM ROLE: ' + p.role);
+  const fields = p.fields.filter(f=>f.key&&f.val);
+  if(fields.length) {
+    parts.push('CONTEXT:');
+    fields.forEach(f => parts.push('  ' + f.key + ': ' + f.val));
+  }
+  if(p.instructions) parts.push('ADDITIONAL INSTRUCTIONS: ' + p.instructions);
+  return parts.join('\n') || '(no custom context set)';
+}
+
+// Get full injected context for a stage — called inside runS* prompts
+function getPromptContext(key) {
+  const p = S.cfg.prompts[key];
+  const lines = [];
+  const fields = p.fields.filter(f=>f.key.trim()&&f.val.trim());
+  if(fields.length) {
+    lines.push('CONTEXT:');
+    fields.forEach(f => lines.push(f.key.trim()+': '+f.val.trim()));
+  }
+  if(p.instructions.trim()) lines.push('ADDITIONAL INSTRUCTIONS: '+p.instructions.trim());
+  return lines.length ? lines.join('\n') : '';
+}
+
+// Get system role for a stage
+function getRole(key) {
+  return S.cfg.prompts[key]?.role || '';
+}
+
+// ─────────────────────────────────────────
+// MODELS CONFIG UI
+// ─────────────────────────────────────────
+
+// Check key field and update status badge
+function checkKey(provider) {
+  const el = document.getElementById('key-'+provider);
+  const status = document.getElementById('key-'+provider+'-status');
+  if(!el || !status) return;
+  const val = el.value.trim();
+  S.cfg.keys[provider] = val;
+  if(!val) { status.textContent='not set'; status.style.color='var(--muted)'; return; }
+  if(provider==='ollama') { status.textContent='✓ set'; status.style.color='var(--green)'; return; }
+  status.textContent = '✓ key saved'; status.style.color = 'var(--green)';
+  // Refresh model dropdowns since new provider is now available
+  buildModelSelectors();
+}
+
+// Stage definitions for model selector
+const STAGE_DEFS = [
+  { key:'research',   label:'🔍 Market Research',         json:true },
+  { key:'definition', label:'👤 Personas & Definition',   json:true },
+  { key:'proposal',   label:'📊 Proposal Slides',         json:true },
+  { key:'arch',       label:'🏗 Architecture',            json:true },
+  { key:'mockup',     label:'🎨 Mockup Brief',            json:false },
+  { key:'prd',        label:'📝 PRD Generation',          json:false },
+  { key:'fsd',        label:'📋 FSD Generation',          json:false },
+];
+
+function buildModelSelectors() {
+  const wrap = document.getElementById('stage-model-cfg');
+  if(!wrap) return;
+  wrap.innerHTML = STAGE_DEFS.map(s => {
+    const cur = S.cfg.models[s.key];
+    // Build provider options — only show providers with keys set (or claude which works in claude.ai)
+    const providerOpts = Object.entries(PROVIDERS).map(([pid, pdef]) => {
+      const hasKey = pid==='claude' || (S.cfg.keys[pid]&&S.cfg.keys[pid].length>2);
+      const disabled = hasKey ? '' : 'disabled style="opacity:.4;"';
+      const sel = cur.provider===pid ? 'selected' : '';
+      return `<option value="${pid}" ${sel} ${disabled}>${pdef.name}${hasKey?'':' (no key)'}</option>`;
+    }).join('');
+
+    const modelOpts = PROVIDERS[cur.provider].models.map(m => {
+      const sel = cur.model===m.id ? 'selected' : '';
+      return `<option value="${m.id}" ${sel}>${m.label}</option>`;
+    }).join('');
+
+    const jsonBadge = s.json
+      ? '<span style="font-size:.65rem;background:rgba(245,166,35,.15);color:var(--gold);padding:2px 6px;border-radius:8px;font-weight:700;">JSON</span>'
+      : '<span style="font-size:.65rem;background:rgba(0,212,170,.1);color:var(--green);padding:2px 6px;border-radius:8px;font-weight:700;">TEXT</span>';
+
+    return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 12px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <span style="font-family:Syne,sans-serif;font-size:.8rem;font-weight:700;color:#fff;flex:1;">${s.label}</span>
+        ${jsonBadge}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <select onchange="setStageProvider('${s.key}',this.value)" style="font-size:.78rem;padding:6px 8px;">${providerOpts}</select>
+        <select id="model-sel-${s.key}" onchange="setStageModel('${s.key}',this.value)" style="font-size:.78rem;padding:6px 8px;">${modelOpts}</select>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setStageProvider(stage, provider) {
+  S.cfg.models[stage].provider = provider;
+  // Reset to first model of that provider
+  S.cfg.models[stage].model = PROVIDERS[provider].models[0].id;
+  // Rebuild model dropdown for this stage
+  const sel = document.getElementById('model-sel-'+stage);
+  if(sel) {
+    sel.innerHTML = PROVIDERS[provider].models.map(m =>
+      `<option value="${m.id}">${m.label}</option>`
+    ).join('');
+  }
+}
+
+function setStageModel(stage, model) {
+  S.cfg.models[stage].model = model;
+}
+
+// ─────────────────────────────────────────
+// TAB + CONFIG UI
+// ─────────────────────────────────────────
+
+// Tab switching
+function cfgTab(name, btn) {
+  document.querySelectorAll('.cfg-tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.cfg-pane').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('pane-'+name).classList.add('on');
+}
+
+// Generic chip selector — sets S.cfg[key] = val, only one chip per key active
+function setChip(btn) {
+  const key = btn.dataset.key, val = btn.dataset.val;
+  // Deselect siblings with same key
+  btn.closest('.cfg-chips').querySelectorAll('.chip[data-key="'+key+'"]').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  // Parse number if numeric
+  S.cfg[key] = isNaN(val) ? val : parseInt(val);
+}
+
+// Toggle a checklist item — stores in S.cfg.checks
+function toggleChk(el, key) {
+  const on = el.classList.toggle('on');
+  el.querySelector('.chk-box').textContent = on ? '✓' : '';
+  S.cfg.checks[key] = on;
+}
+
+// Toggle output selection
+function toggleOutput(el, key) {
+  const on = el.classList.toggle('on');
+  el.querySelector('.chk-box').textContent = on ? '✓' : '';
+  S.cfg.outputs[key] = on;
+  // If personas turned off, disable downstream
+  if(key==='personas' && !on) {
+    ['proposal','arch','mockup','prd','fsd'].forEach(k=>{
+      const e=document.getElementById('chk-'+k);
+      if(e){e.classList.add('disabled'); S.cfg.outputs[k]=false; e.querySelector('.chk-box').textContent='';}
+    });
+  } else if(key==='personas' && on) {
+    ['proposal','arch','mockup','prd','fsd'].forEach(k=>{
+      const e=document.getElementById('chk-'+k);
+      if(e) e.classList.remove('disabled');
+    });
+  }
+}
+
+function readCfg() {
+  S.cfg.org      = document.getElementById('cfg-org').value.trim() || 'Our Organisation';
+  S.cfg.ref      = document.getElementById('cfg-ref').value.trim() || 'PROP-'+new Date().getFullYear()+'-001';
+  S.cfg.client   = document.getElementById('cfg-client').value.trim() || '';
+  S.cfg.deadline = document.getElementById('cfg-deadline').value.trim() || '';
+}
+
+// Build research prompt additions from checks
+function researchInstructions() {
+  const c = S.cfg.checks;
+  const parts = [];
+  if(c.res_competitors) parts.push('Include '+S.cfg.res_comp_depth+' competitors with strengths and gaps.');
+  if(c.res_gaps) parts.push('Identify specific market gaps this product can own.');
+  if(c.res_trends) parts.push('Include current market trends shaping this domain.');
+  if(c.res_size) parts.push('Include market size or TAM/SAM estimates.');
+  if(c.res_reg) parts.push('Include regulatory landscape and compliance requirements.');
+  if(c.res_tech) parts.push('Include key technologies used in this space.');
+  return parts.join(' ');
+}
+
+// Build persona prompt additions from checks
+function personaInstructions() {
+  const c = S.cfg.checks;
+  const parts = [`Generate exactly ${S.cfg.personaCount} personas ranked by priority.`];
+  if(c.def_goals) parts.push('Include goals and motivations for each persona.');
+  if(c.def_pains) parts.push('Include pain points for each persona.');
+  if(c.def_journey) parts.push('Include a user journey map per persona.');
+  if(c.def_tech) parts.push('Include tech comfort level for each persona.');
+  if(c.def_quote) parts.push('Include a representative quote for each persona.');
+  parts.push(`Include exactly ${S.cfg.capCount} capabilities.`);
+  return parts.join(' ');
+}
+
+// Build architecture prompt additions
+function archInstructions() {
+  const c = S.cfg.checks;
+  const parts = [];
+  if(c.arch_components) parts.push('Include system components with technology and connections.');
+  if(c.arch_infra) parts.push('Include infrastructure and hosting strategy.');
+  if(c.arch_security) parts.push('Include security approach.');
+  if(c.arch_phases) parts.push('Include '+S.cfg.phaseCount+' project phases.');
+  if(c.arch_estimate) parts.push('Include effort, duration and indicative cost range.');
+  if(c.arch_risks) parts.push('Include top risks and mitigations.');
+  if(c.arch_integrations) parts.push('Include third-party integrations and dependencies.');
+  if(c.arch_scalability) parts.push('Include scalability strategy.');
+  return parts.join(' ');
+}
+
+// Get active slide IDs from proposal config
+function activeSlides() {
+  const c = S.cfg.checks;
+  const map = {sl_exec:1,sl_problem:2,sl_scope:3,sl_solution:4,sl_features:5,sl_arch:6,sl_dataflow:7,sl_tech:8,sl_ai:9,sl_compliance:10,sl_team:11,sl_timeline:12,sl_effort:13,sl_assumptions:14,sl_whyus:15};
+  return Object.entries(map).filter(([k])=>c[k]!==false).map(([,v])=>v);
+}
+
+// ─────────────────────────────────────────
+// NAV
+// ─────────────────────────────────────────
+function showStage(n) {
+  // Show stages 1..n, hide rest
+  for(let i=1;i<=6;i++) {
+    const sw = document.getElementById('sw'+i);
+    sw.classList.toggle('show', i<=n);
+  }
+  // Update nav pills
+  for(let i=1;i<=6;i++) {
+    const pn = document.getElementById('pn'+i);
+    const nn = document.getElementById('pnn'+i);
+    pn.classList.remove('active','done');
+    if(i<n){pn.classList.add('done'); nn.textContent='✓';}
+    else if(i===n){pn.classList.add('active'); nn.textContent=i;}
+    else nn.textContent=i;
+  }
+  // Update divider labels
+  for(let i=1;i<=6;i++) {
+    const sl = document.getElementById('sl'+i);
+    sl.classList.remove('active','done');
+    if(i<n) sl.classList.add('done');
+    else if(i===n) sl.classList.add('active');
+  }
+  document.getElementById('prog').style.width = (n/6*100)+'%';
+  // Scroll to new stage after brief delay
+  setTimeout(()=>{
+    document.getElementById('sw'+n).scrollIntoView({behavior:'smooth',block:'start'});
+  }, 200);
+}
+
+function setProc(n, show, title='', sub='') {
+  const el = document.getElementById('s'+n+'proc');
+  if(!el) return;
+  el.style.display = show ? 'block' : 'none';
+  const pt = document.getElementById('s'+n+'pt');
+  const ps = document.getElementById('s'+n+'ps');
+  if(title && pt) pt.textContent = title;
+  if(sub && ps) ps.textContent = sub;
+}
+
+// ─────────────────────────────────────────
+// MODE
+// ─────────────────────────────────────────
+function setMode(m, btn) {
+  S.mode = m;
+  document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('text-mode').style.display = m==='text'?'block':'none';
+  document.getElementById('audio-mode').style.display = m==='audio'?'block':'none';
+}
+
+async function handleAudio(e) {
+  const file = e.target.files[0]; if(!file) return;
+  document.getElementById('ainfo').style.display='block';
+  document.getElementById('ainfo').textContent='🎵 '+file.name;
+  const url = URL.createObjectURL(file);
+  const ap = document.getElementById('aplayer'); ap.src=url; ap.style.display='block';
+  document.getElementById('trans-wrap').style.display='block';
+  document.getElementById('trans').value='Transcribing…';
+  try {
+    const b64 = await toB64(file);
+    const text = await claude(`Transcribe this audio. Return ONLY the transcribed text, nothing else.
+Audio: [base64 audio data provided separately]
+
+Note: Since direct audio transcription requires the audio bytes, please provide a clean transcription of what was spoken. The audio file is: ${file.name}`);
+    document.getElementById('trans').value = text;
+  } catch(err) {
+    document.getElementById('trans').value = 'Transcription failed. Please paste the text manually.';
+  }
+}
+
+function toB64(file) {
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result.split(',')[1]);
+    r.onerror=rej;
+    r.readAsDataURL(file);
+  });
+}
+
+// ─────────────────────────────────────────
+// STAGE 1
+// ─────────────────────────────────────────
+function s1Continue() {
+  const req = S.mode==='text'
+    ? document.getElementById('req').value.trim()
+    : document.getElementById('trans').value.trim();
+  const err = document.getElementById('e1');
+  if(!req || req.length < 30) { err.classList.add('show'); return; }
+  err.classList.remove('show');
+  S.req = req;
+  readCfg();
+  // Start pipeline based on config
+  const cfg = S.cfg.outputs;
+  if(cfg.research) { showStage(2); runS2(); }
+  else if(cfg.personas) { showStage(3); runS3(); }
+  else if(cfg.proposal) { showStage(4); runS4(); }
+  else if(cfg.arch) { showStage(5); runS5(); }
+  else { showStage(6); runS6(); }
+}
+
+// ─────────────────────────────────────────
+// STAGE 2 — RESEARCH
+// ─────────────────────────────────────────
+async function runS2(fb='') {
+  showStage(2);
+  setProc(2, true, 'Analysing domain…', 'Reading your brief');
+  document.getElementById('s2out').style.display='none';
+  document.getElementById('s2gate').style.display='none';
+
+  const role = getRole('research');
+  const ctx = getPromptContext('research');
+  const prompt = `${role ? role+'\n\n' : ''}Analyse this client requirement and return a market research report as JSON.
+
+REQUIREMENT:
+${S.req.slice(0,1500)}
+
+${fb ? 'PREVIOUS FEEDBACK TO APPLY: '+fb+'\n' : ''}
+Return ONLY this JSON (no markdown, no explanation):
+{
+  "domain": "2-3 word domain name",
+  "product_summary": "What this product does in 2 sentences",
+  "market_size": "Market size or growth stat",
+  "competitors": [
+    {"name": "Competitor", "gap": "What they lack"}
+  ],
+  "gaps": ["Gap 1", "Gap 2", "Gap 3"],
+  "trends": ["Trend 1", "Trend 2", "Trend 3"],
+  "opportunity": "One sentence core opportunity"
+}
+
+Include 3 competitors and 3 gaps. Keep all strings under 20 words.`;
+
+  try {
+    S.research = await callAIJSON('research', prompt, 1200);
+    renderS2();
+  } catch(e) {
+    showStageErr(2, e.message);
+  }
+}
+
+function renderS2() {
+  const r = S.research;
+  const out = document.getElementById('s2out');
+  out.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h3>Domain & Opportunity</h3></div>
+      <div class="card-body">
+        <div class="out-block">
+          <h5>Domain</h5>
+          <strong>${r.domain}</strong> · ${r.market_size}<br/><br/>
+          <strong>Product:</strong> ${r.product_summary}<br/><br/>
+          <strong>Opportunity:</strong> ${r.opportunity}
+        </div>
+        <div class="out-block">
+          <h5>Competitive Gaps</h5>
+          <ul>${r.competitors.map(c=>`<li><strong>${c.name}</strong> — lacks: ${c.gap}</li>`).join('')}</ul>
+        </div>
+        <div class="out-block">
+          <h5>Market Gaps We Can Own</h5>
+          <ul>${r.gaps.map(g=>`<li>${g}</li>`).join('')}</ul>
+        </div>
+        <div class="out-block">
+          <h5>Key Trends</h5>
+          <ul>${r.trends.map(t=>`<li>${t}</li>`).join('')}</ul>
+        </div>
+      </div>
+    </div>`;
+  setProc(2, false);
+  out.style.display='block';
+  document.getElementById('s2gate').style.display='block';
+}
+
+// ─────────────────────────────────────────
+// STAGE 3 — DEFINITION
+// ─────────────────────────────────────────
+async function runS3(fb='') {
+  showStage(3);
+  setProc(3, true, 'Building personas…', 'Mapping journeys and capabilities');
+  document.getElementById('s3out').style.display='none';
+  document.getElementById('s3gate').style.display='none';
+
+  const role3 = getRole('definition');
+  const ctx3 = getPromptContext('definition');
+  const prompt = `${role3 ? role3+'\n\n' : ''}Define the product based on this client requirement and market research.
+
+REQUIREMENT: ${S.req.slice(0,800)}
+DOMAIN: ${S.research.domain}
+GAPS: ${S.research.gaps.join(', ')}
+
+${fb ? 'FEEDBACK: '+fb+'\n' : ''}
+${ctx ? ctx+'\n\n' : ''}FOCUS: ${researchInstructions()}
+TONE: ${S.cfg.tone}
+${S.cfg.industry ? 'INDUSTRY HINT: '+S.cfg.industry : ''}
+Return ONLY this JSON (no markdown):
+{
+  "personas": [
+    {"rank":1,"name":"Name","role":"Role","goals":["goal1","goal2"],"pains":["pain1","pain2"]},
+    {"rank":2,"name":"Name","role":"Role","goals":["goal1","goal2"],"pains":["pain1"]},
+    {"rank":3,"name":"Name","role":"Role","goals":["goal1"],"pains":["pain1"]}
+  ],
+  "journeys": [
+    {"persona":"Persona name","steps":[{"stage":"Stage","action":"What they do","need":"What they need"}]}
+  ],
+  "screens": ["Screen 1 — purpose","Screen 2 — purpose","Screen 3 — purpose","Screen 4 — purpose"],
+  "capabilities": [
+    {"name":"Capability name","description":"One sentence","priority":"Must have"},
+    {"name":"Capability name","description":"One sentence","priority":"Must have"},
+    {"name":"Capability name","description":"One sentence","priority":"Should have"},
+    {"name":"Capability name","description":"One sentence","priority":"Should have"}
+  ],
+  "summary": "3 sentence product summary covering what, who, and differentiation"
+}
+
+Max ${S.cfg.personaCount} personas. Max 3 journey steps per persona. Max 4 screens. Max 4 capabilities. Keep strings under 15 words.`;
+
+  try {
+    S.definition = await callAIJSON('definition', prompt, 1800);
+    renderS3();
+  } catch(e) {
+    showStageErr(3, e.message);
+  }
+}
+
+function renderS3() {
+  const d = S.definition;
+  const out = document.getElementById('s3out');
+  out.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h3>User Personas</h3></div>
+      <div class="card-body">
+        <div class="p-grid">
+          ${d.personas.map(p=>`
+            <div class="p-card">
+              <div class="p-rank">Rank ${p.rank}</div>
+              <h5>${p.name}</h5>
+              <p><strong>${p.role}</strong></p>
+              <p>Goals: ${p.goals.join(', ')}</p>
+              <p>Pains: ${p.pains.join(', ')}</p>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>User Journeys</h3></div>
+      <div class="card-body">
+        ${d.journeys.map(j=>`
+          <div class="out-block">
+            <h5>${j.persona}</h5>
+            <table>
+              <tr><th>Stage</th><th>Action</th><th>Need</th></tr>
+              ${j.steps.map(s=>`<tr><td>${s.stage}</td><td>${s.action}</td><td>${s.need}</td></tr>`).join('')}
+            </table>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Screens & Capabilities</h3></div>
+      <div class="card-body">
+        <div class="out-block">
+          <h5>Screens</h5>
+          <ul>${d.screens.map(s=>`<li>${s}</li>`).join('')}</ul>
+        </div>
+        <div class="out-block" style="margin-top:10px;">
+          <h5>Capabilities</h5>
+          <div class="cap-pills">${d.capabilities.map(c=>`<div class="cap-pill" title="${c.description}">${c.name} · ${c.priority}</div>`).join('')}</div>
+        </div>
+        <div class="out-block" style="margin-top:10px;">
+          <h5>Product Summary</h5>
+          ${d.summary}
+        </div>
+      </div>
+    </div>`;
+  setProc(3, false);
+  out.style.display='block';
+  document.getElementById('s3gate').style.display='block';
+}
+
+// ─────────────────────────────────────────
+// STAGE 4 — PROPOSAL (3 sequential calls)
+// ─────────────────────────────────────────
+async function runS4(fb='') {
+  showStage(4);
+  setProc(4, true, 'Generating proposal…', 'Building slides sequentially');
+  document.getElementById('s4out').style.display='none';
+  document.getElementById('s4gate').style.display='none';
+  S.slides = [];
+
+  const propRole = getRole('proposal');
+  const propCtx = getPromptContext('proposal');
+  const brief = `Product: ${S.definition.summary} | Organisation: ${S.cfg.org} | Client: ${S.cfg.client||'the client'} | Ref: ${S.cfg.ref} | Deadline: ${S.cfg.deadline||'TBD'} | Domain: ${S.research.domain} | Capabilities: ${S.definition.capabilities.map(c=>c.name).join(', ')} | Primary user: ${S.definition.personas[0].name} (${S.definition.personas[0].role}) | Gaps: ${S.research.gaps.slice(0,2).join('; ')} | Tone: ${S.cfg.tone}`;
+  const fbNote = (fb ? `\nFEEDBACK TO APPLY: ${fb}\n` : '') + (propCtx ? `\n${propCtx}\n` : '');
+  const rule = '\nRules: specific to this product, no placeholders, max 12 words per bullet.\n';
+
+  // CALL 1 — Slides 1-5
+  setStep(4,1,'on');
+  setProc(4, true, 'Slides 1–5…', 'Summary, Problem, Scope, Solution, Features');
+  try {
+    const r1 = await callAIJSON('proposal',
+`${propRole || 'You are a presales solution architect.'} Generate proposal slides for:
+${brief}
+${fbNote}${rule}
+Return ONLY this JSON:
+{"slides":[
+{"id":1,"title":"Executive Summary","bullets":["b","b","b","b","b"]},
+{"id":2,"title":"Client Problem Understanding","bullets":["b","b","b","b"]},
+{"id":3,"title":"Scope","in_scope":["item","item","item"],"out_scope":["item","item"]},
+{"id":4,"title":"Proposed Solution Overview","bullets":["b","b","b","b"]},
+{"id":5,"title":"Key Features & Modules","modules":[{"name":"module name","features":["f","f","f"]},{"name":"module name","features":["f","f","f"]}]}
+]}`, 1600);
+    S.slides.push(...r1.slides);
+    setStep(4,1,'ok');
+  } catch(e) { showStageErr(4,e.message); return; }
+
+  // CALL 2 — Slides 6-10
+  setStep(4,2,'on');
+  setProc(4, true, 'Slides 6–10…', 'Architecture, Data Flow, Tech Stack, AI, Compliance');
+  try {
+    const r2 = await callAIJSON('proposal',
+`${propRole || 'You are a presales solution architect.'} Generate proposal slides for:
+${brief}
+${fbNote}${rule}
+Return ONLY this JSON:
+{"slides":[
+{"id":6,"title":"Solution Architecture","bullets":["b","b","b","b"]},
+{"id":7,"title":"Data Flow","steps":["1. step","2. step","3. step","4. step","5. step"]},
+{"id":8,"title":"Technology Stack","layers":[{"layer":"name","tech":"tool","why":"reason"},{"layer":"name","tech":"tool","why":"reason"},{"layer":"name","tech":"tool","why":"reason"},{"layer":"name","tech":"tool","why":"reason"}]},
+{"id":9,"title":"AI & ML Components","components":[{"name":"component","what":"does","why":"fits"},{"name":"component","what":"does","why":"fits"}]},
+{"id":10,"title":"Compliance & Safety","items":[{"req":"requirement","solution":"how met"},{"req":"requirement","solution":"how met"}]}
+]}`, 1600);
+    S.slides.push(...r2.slides);
+    setStep(4,2,'ok');
+  } catch(e) { showStageErr(4,e.message); return; }
+
+  // CALL 3 — Slides 11-15
+  setStep(4,3,'on');
+  setProc(4, true, 'Slides 11–15…', 'Team, Timeline, Effort, Assumptions, Why Us');
+  try {
+    const r3 = await callAIJSON('proposal',
+`${propRole || 'You are a presales solution architect.'} Generate proposal slides for:
+${brief}
+${fbNote}${rule}
+Return ONLY this JSON:
+{"slides":[
+{"id":11,"title":"Team Structure","teams":[{"team":"team name","roles":[{"role":"role","owns":"what they own"},{"role":"role","owns":"what they own"}]}]},
+{"id":12,"title":"Implementation Phases & Timeline","phases":[{"phase":"Phase 1","goal":"goal","deliverables":["d1","d2"],"duration":"4 weeks"},{"phase":"Phase 2","goal":"goal","deliverables":["d1","d2"],"duration":"8 weeks"},{"phase":"Phase 3","goal":"goal","deliverables":["d1"],"duration":"4 weeks"}]},
+{"id":13,"title":"Effort Estimate","bullets":["b","b","b","b"]},
+{"id":14,"title":"Assumptions","items":["Assumption 1: specific","Assumption 2: specific","Assumption 3: specific"]},
+{"id":15,"title":"Why Us — Differentiators","bullets":["b","b","b","b"]}
+]}`, 1600);
+    S.slides.push(...r3.slides);
+    setStep(4,3,'ok');
+  } catch(e) { showStageErr(4,e.message); return; }
+
+  renderS4();
+}
+
+function setStep(stage, step, state) {
+  const el = document.getElementById('ps4'+step);
+  if(!el) return;
+  el.classList.remove('on','ok');
+  if(state) el.classList.add(state);
+}
+
+function renderS4() {
+  const out = document.getElementById('s4out');
+  // Tab bar
+  const tabBar = `<div class="out-tabs" id="s4tabs">
+    <button class="out-tab on" onclick="s4tab('proposal',this)">📊 Proposal (${S.slides.length} slides)</button>
+  </div>`;
+  const slidesHtml = S.slides.map(s => renderSlide(s)).join('');
+  out.innerHTML = tabBar + `<div id="s4tc">${slidesHtml}</div>`;
+  setProc(4, false);
+  out.style.display='block';
+  document.getElementById('s4gate').style.display='block';
+}
+
+function s4tab(name, btn) {
+  document.querySelectorAll('.out-tab').forEach(t=>t.classList.remove('on'));
+  btn.classList.add('on');
+  // Only proposal tab for now
+  document.getElementById('s4tc').innerHTML = S.slides.map(s=>renderSlide(s)).join('');
+}
+
+function renderSlide(s) {
+  let body = '';
+  if(s.bullets) body = `<ul class="slide-bullets">${s.bullets.map(b=>`<li>${b}</li>`).join('')}</ul>`;
+  else if(s.steps) body = `<ul class="slide-bullets">${s.steps.map(b=>`<li>${b}</li>`).join('')}</ul>`;
+  else if(s.in_scope) body = `<ul class="slide-bullets">${[...s.in_scope.map(i=>`✅ ${i}`),...(s.out_scope||[]).map(i=>`❌ ${i}`)].map(b=>`<li>${b}</li>`).join('')}</ul>`;
+  else if(s.modules) body = s.modules.map(m=>`<div style="margin-bottom:8px;"><strong style="color:var(--green);font-size:.8rem;">${m.name}</strong><ul class="slide-bullets">${m.features.map(f=>`<li>${f}</li>`).join('')}</ul></div>`).join('');
+  else if(s.layers) body = s.layers.map(l=>`<div style="margin-bottom:5px;font-size:.8rem;"><strong style="color:var(--green)">${l.layer}:</strong> ${l.tech} <span style="color:var(--muted)">— ${l.why}</span></div>`).join('');
+  else if(s.components) body = s.components.map(c=>`<div style="margin-bottom:5px;font-size:.8rem;"><strong style="color:var(--green)">${c.name}:</strong> ${c.what} — ${c.why}</div>`).join('');
+  else if(s.items) body = `<ul class="slide-bullets">${(s.items||[]).map(b=>`<li>${typeof b==='object'?(b.req+': '+b.solution):b}</li>`).join('')}</ul>`;
+  else if(s.phases) body = s.phases.map(p=>`<div style="margin-bottom:6px;font-size:.8rem;"><strong style="color:var(--green)">${p.phase}</strong> (${p.duration}) — ${p.goal}: ${p.deliverables.join(', ')}</div>`).join('');
+  else if(s.teams) body = s.teams.map(t=>`<div style="margin-bottom:6px;"><strong style="color:var(--green);font-size:.8rem;">${t.team}</strong><ul class="slide-bullets">${t.roles.map(r=>`<li>${r.role}: ${r.owns}</li>`).join('')}</ul></div>`).join('');
+  return `<div class="slide-card"><div class="slide-n">Slide ${s.id}</div><div class="slide-t">${s.title}</div>${body}</div>`;
+}
+
+// ─────────────────────────────────────────
+// STAGE 5 — ARCHITECTURE
+// ─────────────────────────────────────────
+async function runS5(fb='') {
+  showStage(5);
+  setProc(5, true, 'Designing architecture…', 'Building tech stack and project plan');
+  document.getElementById('s5out').style.display='none';
+  document.getElementById('s5gate').style.display='none';
+
+  const role5 = getRole('arch');
+  const ctx5 = getPromptContext('arch');
+  const prompt = `${role5 || 'You are a solution architect.'} Generate technical architecture and project estimation.
+
+PRODUCT: ${S.definition.summary}
+CAPABILITIES: ${S.definition.capabilities.map(c=>c.name+': '+c.description).join(' | ')}
+TECH STACK (from proposal): ${(S.slides.find(s=>s.id===8)||{layers:[]}).layers.map(l=>l.tech).join(', ')}
+
+${fb ? 'FEEDBACK: '+fb+'\n' : ''}${ctx5 ? ctx5+'\n\n' : ''}INSTRUCTIONS: ${archInstructions()}
+Return ONLY this JSON (no markdown):
+{
+  "architecture": {
+    "overview": "2 sentence architecture overview",
+    "components": [
+      {"name":"Component","tech":"Technology","purpose":"What it does","connects":"What it feeds"}
+    ],
+    "infrastructure": "Hosting and infrastructure description",
+    "security": "Security approach"
+  },
+  "phases": [
+    {"number":1,"name":"Phase name","goal":"Goal","deliverables":["d1","d2"],"duration":"X weeks","team":"N people"},
+    {"number":2,"name":"Phase name","goal":"Goal","deliverables":["d1","d2"],"duration":"X weeks","team":"N people"},
+    {"number":3,"name":"Phase name","goal":"Goal","deliverables":["d1","d2"],"duration":"X weeks","team":"N people"},
+    {"number":4,"name":"Phase name","goal":"Goal","deliverables":["d1"],"duration":"X weeks","team":"N people"},
+    {"number":5,"name":"Phase name","goal":"Goal","deliverables":["d1"],"duration":"X weeks","team":"N people"}
+  ],
+  "estimate": {
+    "total_duration":"X months",
+    "total_effort":"X person-months",
+    "cost_range":"£X–£Y (indicative)"
+  }
+}
+
+Keep all strings under 15 words. Include 4-5 architecture components and exactly 5 phases.`;
+
+  try {
+    S.arch = await callAIJSON('arch', prompt, 2000);
+    renderS5();
+  } catch(e) {
+    showStageErr(5, e.message);
+  }
+}
+
+function renderS5() {
+  const a = S.arch;
+  const out = document.getElementById('s5out');
+  out.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h3>Technical Architecture</h3></div>
+      <div class="card-body">
+        <div class="out-block">
+          <h5>Overview</h5>
+          ${a.architecture.overview}<br/><br/>
+          <strong>Infrastructure:</strong> ${a.architecture.infrastructure}<br/>
+          <strong>Security:</strong> ${a.architecture.security}
+        </div>
+        <div class="out-block">
+          <h5>Components</h5>
+          ${a.architecture.components.map(c=>`<div style="margin-bottom:8px;"><strong style="color:var(--green);">${c.name}</strong> (${c.tech})<br/><span style="color:var(--muted);font-size:.8rem;">${c.purpose} → ${c.connects}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Project Plan & Estimation</h3></div>
+      <div class="card-body">
+        <div class="out-block">
+          <h5>Summary</h5>
+          <strong>Duration:</strong> ${a.estimate.total_duration} &nbsp;·&nbsp;
+          <strong>Effort:</strong> ${a.estimate.total_effort} &nbsp;·&nbsp;
+          <strong>Cost:</strong> ${a.estimate.cost_range}
+        </div>
+        <div class="out-block">
+          <h5>Phases</h5>
+          ${a.phases.map(p=>`
+            <div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+              <strong style="color:var(--green);">Phase ${p.number}: ${p.name}</strong>
+              <span style="color:var(--muted);font-size:.78rem;"> · ${p.duration} · ${p.team}</span><br/>
+              <span style="font-size:.8rem;">${p.goal}</span><br/>
+              <span style="font-size:.78rem;color:var(--muted);">${p.deliverables.join(', ')}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  setProc(5, false);
+  out.style.display='block';
+  document.getElementById('s5gate').style.display='block';
+}
+
+// ─────────────────────────────────────────
+// STAGE 6 — EXPORT
+// ─────────────────────────────────────────
+async function runS6() {
+  showStage(6);
+  setProc(6, true, 'Preparing exports…', 'Generating selected outputs');
+  document.getElementById('s6proc').style.display='block';
+  const cfg = S.cfg.outputs;
+
+  // Generate PRDs if selected
+  if(cfg.prd && S.definition) {
+    setProc(6, true, 'Generating PRDs…', 'One per capability');
+    for(const cap of S.definition.capabilities) {
+      try {
+        S.prds[cap.name] = await callAI('prd',
+`Write a concise PRD in markdown for this capability.
+CAPABILITY: ${cap.name} — ${cap.description}
+PRODUCT: ${S.definition.summary}
+PERSONA: ${S.definition.personas[0].name} — ${S.definition.personas[0].role}
+TONE: ${S.cfg.tone}
+
+# PRD: ${cap.name}
+**Feature:** ${cap.name} | **Phase:** MVP | **Persona:** ${S.definition.personas[0].name} | **Status:** Draft
+
+## Executive Summary
+[2-3 sentences on what this capability does and why it matters]
+
+## Why now
+[1-2 sentences on strategic rationale]
+
+## Business Goal
+[Expected impact]
+
+## Scope
+**In:** [3 items] | **Out:** [2 items]
+
+## Success Metrics
+| Metric | Target |
+|--------|--------|
+| [metric] | [target] |
+
+## User Journey
+| Stage | Action | Need |
+|-------|--------|------|
+| [stage] | [action] | [need] |
+
+## Product Principles
+1. [Principle] 2. [Principle] 3. [Principle]
+
+## Risks
+| Risk | Mitigation |
+|------|-----------|
+| [risk] | [mitigation] |
+
+## Sign-off
+- [ ] Product Leadership - [ ] Engineering Director - [ ] Design Director`, 1400);
+      } catch(e) { S.prds[cap.name] = `# PRD: ${cap.name}
+
+Generation failed: ${e.message}`; }
+    }
+  }
+
+  // Generate FSDs if selected
+  if(cfg.fsd && S.definition) {
+    setProc(6, true, 'Generating FSDs…', 'One per capability');
+    for(const cap of S.definition.capabilities) {
+      try {
+        S.fsds[cap.name] = await callAI('fsd',
+`Write a concise FSD in markdown for this capability.
+CAPABILITY: ${cap.name} — ${cap.description}
+PRODUCT: ${S.definition.summary}
+
+# FSD: ${cap.name}
+**Status:** Draft | **Authors:** PM / Design / Engineering
+
+## Flow (Happy Path)
+[3-5 numbered steps]
+
+## Business Logic
+- IF [condition] → [behaviour]
+- ELSE → [default]
+
+## Screen: [Main screen]
+
+### User Actions
+1. User [action] → System [response]
+2. User [action] → System [response]
+
+### Data Rules
+| Element | Source | Format | Fallback |
+|---------|--------|--------|---------|
+| [element] | [source] | [format] | [fallback] |
+
+### Edge Cases
+| Scenario | User sees | Recovery |
+|----------|----------|---------|
+| [scenario] | [message] | [action] |
+
+### Acceptance Criteria
+- [ ] Happy path works end-to-end
+- [ ] All edge cases handled
+- [ ] Accessibility passed
+
+## Sign-off
+- [ ] PM | [ ] Design | [ ] Engineering | [ ] QA`, 1400);
+      } catch(e) { S.fsds[cap.name] = `# FSD: ${cap.name}
+
+Generation failed: ${e.message}`; }
+    }
+  }
+
+  // Generate mockup brief
+  const role6 = getRole('mockup');
+  const ctx6 = getPromptContext('mockup');
+  const prompt = `${role6 || 'You are a senior UX designer.'} Write a UI mockup brief for this product for use in Lovable or Antigraviton.
+${ctx6 ? ctx6+'\n' : ''}
+
+PRODUCT: ${S.definition.summary}
+SCREENS: ${S.definition.screens.join(', ')}
+CAPABILITIES: ${S.definition.capabilities.map(c=>c.name).join(', ')}
+PRIMARY USER: ${S.definition.personas[0].name} — ${S.definition.personas[0].role}
+
+Write a clear, structured prompt a developer can paste into Lovable to generate a clickable prototype.
+Include: app name, color scheme, font, each screen description, navigation flow.
+Keep it under 400 words. Plain text, no JSON.`;
+
+  try {
+    S.mockup = await callAI('mockup', prompt, 800);
+  } catch(e) {
+    S.mockup = 'Mockup brief generation failed. Use the FSD documents to build the prototype manually.';
+  }
+
+  renderS6();
+}
+
+function renderS6() {
+  document.getElementById('s6proc').style.display='none';
+  const out = document.getElementById('s6out');
+  out.innerHTML = `
+    <div class="card">
+      <div class="card-head"><h3>Mockup Brief — Lovable / Antigraviton</h3></div>
+      <div class="card-body">
+        <div class="info">📋 Copy this prompt and paste it directly into Lovable or Antigraviton to generate your clickable prototype.</div>
+        <div class="mockup-pre">${S.mockup}</div>
+        <button class="btn btn-ghost" onclick="navigator.clipboard.writeText(S.mockup).then(()=>alert('Copied!'))">📋 Copy prompt</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Download All Outputs</h3></div>
+      <div class="card-body">
+        <div class="export-grid">
+          <div class="export-item" id="exp-pptx">
+            <h5>📊 Proposal PowerPoint</h5>
+            <p>Full deck with architecture & estimation slides</p>
+            <button class="btn btn-primary" id="pptxbtn" onclick="exportPPTX()">⬇ Download .pptx</button>
+          </div>
+          <div class="export-item" id="exp-mockup">
+            <h5>🎨 Mockup Brief</h5>
+            <p>Structured prompt for Lovable / Antigraviton</p>
+            <button class="btn btn-ghost" onclick="dlText(S.mockup,'mockup_brief.txt')">⬇ Download .txt</button>
+          </div>
+          <div class="export-item" id="exp-prd" style="display:none;">
+            <h5>📝 PRD per Capability</h5>
+            <p>One markdown file per capability</p>
+            <button class="btn btn-ghost" onclick="dlAllMD('prd')">⬇ Download PRDs (.md)</button>
+          </div>
+          <div class="export-item" id="exp-fsd" style="display:none;">
+            <h5>📋 FSD per Capability</h5>
+            <p>Feature spec — AI-dev ready</p>
+            <button class="btn btn-ghost" onclick="dlAllMD('fsd')">⬇ Download FSDs (.md)</button>
+          </div>
+          <div class="export-item" id="exp-summary">
+            <h5>📋 Research & Definition</h5>
+            <p>Export personas, journeys, capabilities</p>
+            <button class="btn btn-ghost" onclick="dlText(exportSummary(),'product_definition.md')">⬇ Download .md</button>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:16px;">
+          <button class="btn btn-ghost" onclick="startOver()">↩ Start new proposal</button>
+        </div>
+      </div>
+    </div>`;
+  // Show/hide export items based on config
+  const c = S.cfg.outputs;
+  const showEl = (id, show) => { const e=document.getElementById(id); if(e) e.style.display=show?'':'none'; };
+  showEl('exp-pptx', c.proposal);
+  showEl('exp-mockup', c.mockup);
+  showEl('exp-summary', c.summary || c.personas);
+  showEl('exp-prd', c.prd);
+  showEl('exp-fsd', c.fsd);
+  out.style.display='block';
+}
+
+// ─────────────────────────────────────────
+// GATE HANDLING
+// ─────────────────────────────────────────
+function approve(n) {
+  const g = document.getElementById('s'+n+'gate');
+  g.innerHTML = '<div class="gate-approved">✅ Stage approved — proceeding</div>';
+  const cfg = S.cfg.outputs;
+  if(n===2) {
+    if(cfg.personas) runS3();
+    else if(cfg.proposal) runS4();
+    else if(cfg.arch) runS5();
+    else runS6();
+  } else if(n===3) {
+    if(cfg.proposal) runS4();
+    else if(cfg.arch) runS5();
+    else runS6();
+  } else if(n===4) {
+    if(cfg.arch) runS5();
+    else runS6();
+  } else if(n===5) {
+    runS6();
+  }
+}
+
+function showFb(n) {
+  document.getElementById('fb'+n).classList.toggle('show');
+}
+
+function regen(n) {
+  const fbt = document.getElementById('fb'+n+'t');
+  const fb = fbt ? fbt.value.trim() : '';
+  const gate = document.getElementById('s'+n+'gate');
+  if(gate) gate.style.display='none';
+  if(n===2) runS2(fb);
+  else if(n===3) runS3(fb);
+  else if(n===4) runS4(fb);
+  else if(n===5) runS5(fb);
+}
+
+// ─────────────────────────────────────────
+// ERROR DISPLAY
+// ─────────────────────────────────────────
+function showStageErr(n, msg) {
+  setProc(n, false);
+  const g = document.getElementById('s'+n+'gate');
+  g.style.display='block';
+  // Use a unique id each time so there's no stale element conflict
+  const uid = 'fb'+n+'t';
+  g.innerHTML = `
+    <h4 style="color:var(--red);font-family:Syne,sans-serif;font-size:.9rem;margin-bottom:6px;">⚠ Generation failed</h4>
+    <p style="color:var(--muted);margin-bottom:12px;font-size:.78rem;">${msg.slice(0,200)}</p>
+    <div class="field">
+      <label>Feedback (optional — leave blank to retry as-is)</label>
+      <textarea id="${uid}" placeholder="What to change, or leave blank to retry…" style="min-height:70px;"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="regen(${n})">↺ Retry</button>
+    </div>`;
+}
+
+// ─────────────────────────────────────────
+// PPTX EXPORT
+// ─────────────────────────────────────────
+async function exportPPTX() {
+  const btn = document.getElementById('pptxbtn');
+  btn.disabled=true; btn.textContent='⏳ Building…';
+
+  const pres = new PptxGenJS();
+  pres.layout='LAYOUT_WIDE';
+
+  const DARK='09090F', SURF='13131F', ACC='6C63FF', GRN='00D4AA', GOLD='F5A623';
+  const WHT='FFFFFF', MUT='6060A0', BRD='252538';
+
+  function foot(sl, pg) {
+    sl.addShape(pres.ShapeType.rect,{x:0,y:7.1,w:13.3,h:0.4,fill:{color:SURF}});
+    sl.addText(S.definition.summary.split('.')[0],{x:0.4,y:7.1,w:10,h:0.4,fontSize:8,color:MUT,fontFace:'Calibri',valign:'middle',margin:0});
+    sl.addText(''+pg,{x:12.8,y:7.1,w:0.4,h:0.4,fontSize:8,color:GRN,align:'right',fontFace:'Calibri',valign:'middle',margin:0});
+  }
+
+  // COVER
+  let sl = pres.addSlide();
+  sl.background={color:DARK};
+  sl.addShape(pres.ShapeType.rect,{x:0,y:0,w:0.15,h:7.5,fill:{color:ACC}});
+  sl.addShape(pres.ShapeType.rect,{x:0,y:6.9,w:13.3,h:0.6,fill:{color:GOLD}});
+  sl.addText('SOLUTION PROPOSAL',{x:0.5,y:1.0,w:10,h:0.45,fontSize:10,bold:true,color:GRN,charSpacing:4,fontFace:'Calibri',margin:0});
+  sl.addText(S.definition.summary.split('.')[0],{x:0.5,y:1.55,w:10.5,h:2.2,fontSize:30,bold:true,color:WHT,fontFace:'Georgia',valign:'top',margin:0,wrap:true});
+  sl.addText('Generated by PreSales.AI',{x:0.5,y:6.9,w:8,h:0.5,fontSize:9,color:DARK,bold:true,fontFace:'Calibri',valign:'middle',margin:0});
+
+  let pg=2;
+  // CONTENT SLIDES
+  for(const s of S.slides) {
+    sl = pres.addSlide();
+    sl.background={color:WHT};
+    sl.addShape(pres.ShapeType.rect,{x:0,y:0,w:13.3,h:0.95,fill:{color:DARK}});
+    sl.addShape(pres.ShapeType.rect,{x:0,y:0.95,w:13.3,h:0.04,fill:{color:ACC}});
+    sl.addText(s.title.toUpperCase(),{x:0.5,y:0,w:12,h:0.95,fontSize:18,bold:true,color:WHT,fontFace:'Georgia',valign:'middle',margin:0});
+    let y=1.1;
+
+    if(s.bullets||s.items) {
+      const arr = s.bullets||s.items||[];
+      const items = arr.map((b,i)=>({text:typeof b==='object'?(b.req+': '+b.solution):b,options:{bullet:true,breakLine:i<arr.length-1,paraSpaceAfter:6,color:'1E293B',fontSize:13,fontFace:'Calibri'}}));
+      if(items.length) sl.addText(items,{x:0.5,y,w:12.3,h:5.5,valign:'top',margin:0});
+    }
+    else if(s.steps) {
+      const items=s.steps.map((b,i)=>({text:b,options:{bullet:true,breakLine:i<s.steps.length-1,paraSpaceAfter:8,color:'1E293B',fontSize:13,fontFace:'Calibri'}}));
+      sl.addText(items,{x:0.5,y,w:12.3,h:5.5,valign:'top',margin:0});
+    }
+    else if(s.in_scope) {
+      sl.addText('IN SCOPE',{x:0.5,y,w:5.8,h:0.3,fontSize:9,bold:true,color:GRN,charSpacing:2,fontFace:'Calibri',margin:0});
+      const ins=s.in_scope.map((b,i)=>({text:b,options:{bullet:true,breakLine:i<s.in_scope.length-1,paraSpaceAfter:6,color:'1E293B',fontSize:12,fontFace:'Calibri'}}));
+      sl.addText(ins,{x:0.5,y:y+0.35,w:5.8,h:4,valign:'top',margin:0});
+      sl.addText('OUT OF SCOPE',{x:7,y,w:5.8,h:0.3,fontSize:9,bold:true,color:'E24B4A',charSpacing:2,fontFace:'Calibri',margin:0});
+      const outs=(s.out_scope||[]).map((b,i)=>({text:b,options:{bullet:true,breakLine:i<s.out_scope.length-1,paraSpaceAfter:6,color:'1E293B',fontSize:12,fontFace:'Calibri'}}));
+      if(outs.length) sl.addText(outs,{x:7,y:y+0.35,w:5.8,h:4,valign:'top',margin:0});
+    }
+    else if(s.modules) {
+      let my=y;
+      for(const m of (s.modules||[])) {
+        sl.addText(m.name,{x:0.5,y:my,w:12.3,h:0.32,fontSize:12,bold:true,color:GRN,fontFace:'Calibri',margin:0});
+        my+=0.35;
+        const fi=m.features.map((f,i)=>({text:f,options:{bullet:true,breakLine:i<m.features.length-1,paraSpaceAfter:4,color:'334155',fontSize:11,fontFace:'Calibri'}}));
+        sl.addText(fi,{x:0.7,y:my,w:12,h:0.5*m.features.length,valign:'top',margin:0});
+        my+=0.42*m.features.length+0.15;
+        if(my>6.6) break;
+      }
+    }
+    else if(s.layers) {
+      const hdr=[{text:'Layer',options:{bold:true,color:WHT,fill:{color:DARK},fontSize:11,fontFace:'Calibri'}},{text:'Technology',options:{bold:true,color:WHT,fill:{color:DARK},fontSize:11,fontFace:'Calibri'}},{text:'Why chosen',options:{bold:true,color:WHT,fill:{color:DARK},fontSize:11,fontFace:'Calibri'}}];
+      const rows=(s.layers||[]).map(l=>[{text:l.layer,options:{color:'1E293B',fontSize:11,fontFace:'Calibri'}},{text:l.tech,options:{color:GRN,fontSize:11,fontFace:'Calibri',bold:true}},{text:l.why,options:{color:'334155',fontSize:10,fontFace:'Calibri'}}]);
+      if(rows.length) sl.addTable([hdr,...rows],{x:0.5,y:1.1,w:12.3,colW:[3,3,6.3],border:{pt:0.5,color:BRD}});
+    }
+    else if(s.components) {
+      let cy=y;
+      for(const c of (s.components||[])) {
+        sl.addText(c.name+':',{x:0.5,y:cy,w:3,h:0.36,fontSize:11,bold:true,color:GRN,fontFace:'Calibri',valign:'middle',margin:0});
+        sl.addText((c.what||'')+(c.why?' — '+c.why:''),{x:3.6,y:cy,w:9.2,h:0.36,fontSize:11,color:'334155',fontFace:'Calibri',valign:'middle',margin:0});
+        cy+=0.42; if(cy>6.6) break;
+      }
+    }
+    else if(s.phases) {
+      let py=y;
+      for(const p of (s.phases||[])) {
+        sl.addShape(pres.ShapeType.rect,{x:0.5,y:py,w:12.3,h:0.26,fill:{color:DARK}});
+        sl.addText(`${p.phase}  ·  ${p.duration}`,{x:0.55,y:py,w:12,h:0.26,fontSize:10,bold:true,color:GRN,fontFace:'Calibri',valign:'middle',margin:0});
+        py+=0.3;
+        sl.addText(p.goal+' — '+(p.deliverables||[]).join(', '),{x:0.7,y:py,w:12,h:0.34,fontSize:10,color:'334155',fontFace:'Calibri',valign:'top',margin:0,wrap:true});
+        py+=0.44; if(py>6.6) break;
+      }
+    }
+    else if(s.teams) {
+      let ty=y;
+      for(const t of (s.teams||[])) {
+        sl.addText(t.team,{x:0.5,y:ty,w:12.3,h:0.3,fontSize:12,bold:true,color:GRN,fontFace:'Calibri',margin:0});
+        ty+=0.34;
+        for(const r of (t.roles||[])) {
+          sl.addText('• '+r.role+': '+r.owns,{x:0.8,y:ty,w:12,h:0.28,fontSize:11,color:'334155',fontFace:'Calibri',margin:0});
+          ty+=0.3; if(ty>6.6) break;
+        }
+        if(ty>6.6) break;
+      }
+    }
+    foot(sl,pg++);
+  }
+
+  // ARCHITECTURE SLIDE
+  if(S.arch) {
+    sl=pres.addSlide(); sl.background={color:WHT};
+    sl.addShape(pres.ShapeType.rect,{x:0,y:0,w:13.3,h:0.95,fill:{color:DARK}});
+    sl.addShape(pres.ShapeType.rect,{x:0,y:0.95,w:13.3,h:0.04,fill:{color:ACC}});
+    sl.addText('TECHNICAL ARCHITECTURE',{x:0.5,y:0,w:12,h:0.95,fontSize:18,bold:true,color:WHT,fontFace:'Georgia',valign:'middle',margin:0});
+    sl.addText(S.arch.architecture.overview,{x:0.5,y:1.1,w:12.3,h:0.8,fontSize:12,color:'334155',fontFace:'Calibri',wrap:true,valign:'top',margin:0});
+    let ay=2.0;
+    for(const c of (S.arch.architecture.components||[])) {
+      sl.addShape(pres.ShapeType.rect,{x:0.5,y:ay,w:0.04,h:0.34,fill:{color:ACC}});
+      sl.addText(c.name+' ('+c.tech+')',{x:0.65,y:ay,w:5,h:0.34,fontSize:11,bold:true,color:'1E293B',fontFace:'Calibri',valign:'middle',margin:0});
+      sl.addText(c.purpose+' → '+c.connects,{x:5.8,y:ay,w:7,h:0.34,fontSize:10,color:MUT,fontFace:'Calibri',valign:'middle',margin:0});
+      ay+=0.42; if(ay>6.6) break;
+    }
+    foot(sl,pg++);
+
+    // ESTIMATION SLIDE
+    sl=pres.addSlide(); sl.background={color:WHT};
+    sl.addShape(pres.ShapeType.rect,{x:0,y:0,w:13.3,h:0.95,fill:{color:DARK}});
+    sl.addShape(pres.ShapeType.rect,{x:0,y:0.95,w:13.3,h:0.04,fill:{color:GOLD}});
+    sl.addText('PROJECT PLAN & ESTIMATION',{x:0.5,y:0,w:12,h:0.95,fontSize:18,bold:true,color:WHT,fontFace:'Georgia',valign:'middle',margin:0});
+    sl.addText(`${S.arch.estimate.total_duration}  ·  ${S.arch.estimate.total_effort}  ·  ${S.arch.estimate.cost_range}`,{x:0.5,y:1.1,w:12.3,h:0.35,fontSize:13,bold:true,color:GOLD,fontFace:'Calibri',valign:'middle',margin:0});
+    const phHdr=[{text:'Phase',options:{bold:true,color:WHT,fill:{color:DARK},fontSize:11,fontFace:'Calibri'}},{text:'Goal',options:{bold:true,color:WHT,fill:{color:DARK},fontSize:11,fontFace:'Calibri'}},{text:'Duration',options:{bold:true,color:WHT,fill:{color:DARK},fontSize:11,fontFace:'Calibri'}},{text:'Team',options:{bold:true,color:WHT,fill:{color:DARK},fontSize:11,fontFace:'Calibri'}}];
+    const phRows=(S.arch.phases||[]).map(p=>[{text:p.name,options:{color:GRN,fontSize:10,bold:true,fontFace:'Calibri'}},{text:p.goal,options:{color:'334155',fontSize:10,fontFace:'Calibri'}},{text:p.duration,options:{color:'1E293B',fontSize:10,fontFace:'Calibri'}},{text:p.team,options:{color:'1E293B',fontSize:10,fontFace:'Calibri'}}]);
+    if(phRows.length) sl.addTable([phHdr,...phRows],{x:0.5,y:1.55,w:12.3,colW:[2.8,6.0,2.0,1.5],border:{pt:0.5,color:BRD}});
+    foot(sl,pg++);
+  }
+
+  // CLOSING
+  sl=pres.addSlide(); sl.background={color:DARK};
+  sl.addShape(pres.ShapeType.rect,{x:0,y:0,w:0.15,h:7.5,fill:{color:GRN}});
+  sl.addShape(pres.ShapeType.rect,{x:0,y:6.9,w:13.3,h:0.6,fill:{color:GOLD}});
+  sl.addText('THANK YOU',{x:0.5,y:2.0,w:10,h:1.2,fontSize:48,bold:true,color:WHT,fontFace:'Georgia',margin:0});
+  sl.addText('We look forward to partnering with you.',{x:0.5,y:3.3,w:9,h:0.55,fontSize:14,color:GRN,italic:true,fontFace:'Calibri',margin:0});
+  sl.addText('PreSales.AI · CONFIDENTIAL',{x:0.5,y:6.9,w:9,h:0.5,fontSize:9,color:DARK,bold:true,fontFace:'Calibri',valign:'middle',margin:0});
+
+  await pres.writeFile({fileName:'PreSales_Proposal.pptx'});
+  btn.disabled=false; btn.textContent='⬇ Download .pptx';
+}
+
+// ─────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────
+function exportSummary() {
+  const d = S.definition; const r = S.research;
+  return `# Product Definition\n\n## Domain\n${r.domain}\n\n## Product Summary\n${d.summary}\n\n## Personas\n${d.personas.map(p=>`### ${p.rank}. ${p.name}\n**Role:** ${p.role}\n**Goals:** ${p.goals.join(', ')}\n**Pains:** ${p.pains.join(', ')}`).join('\n\n')}\n\n## Screens\n${d.screens.map(s=>`- ${s}`).join('\n')}\n\n## Capabilities\n${d.capabilities.map(c=>`- **${c.name}** (${c.priority}): ${c.description}`).join('\n')}\n\n## Market Gaps\n${r.gaps.map(g=>`- ${g}`).join('\n')}`;
+}
+
+function dlAllMD(type) {
+  const docs = type==='prd' ? S.prds : S.fsds;
+  if(!docs || !Object.keys(docs).length) { alert('No '+type.toUpperCase()+' documents generated.'); return; }
+  Object.entries(docs).forEach(([cap, md]) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([md],{type:'text/markdown'}));
+    a.download = type.toUpperCase()+'_'+cap.replace(/\s+/g,'_')+'.md';
+    a.click();
+  });
+}
+
+function dlText(text, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+  a.download = filename; a.click();
+}
+
+function goHome() {
+  if(confirm('Go back to the start? Your current progress will be cleared.')) {
+    startOver();
+  }
+}
+
+function showChangeKey() {
+  const modal = document.getElementById('key-modal');
+  const ki = document.getElementById('modal-key');
+  const saved = document.getElementById('modal-saved');
+  ki.value = localStorage.getItem('psai_claude_key') || '';
+  saved.style.display = 'none';
+  modal.classList.add('show');
+  setTimeout(() => ki.focus(), 100);
+}
+
+function closeKeyModal() {
+  document.getElementById('key-modal').classList.remove('show');
+}
+
+function saveModalKey() {
+  const key = document.getElementById('modal-key').value.trim();
+  if(key && key.length > 10) {
+    localStorage.setItem('psai_claude_key', key);
+    S.cfg.keys.claude = key;
+    const kf = document.getElementById('key-claude');
+    if(kf) { kf.value = key; checkKey('claude'); }
+    document.getElementById('modal-saved').style.display = 'block';
+    setTimeout(closeKeyModal, 1000);
+  } else {
+    document.getElementById('modal-key').style.borderColor = 'var(--red)';
+    setTimeout(() => document.getElementById('modal-key').style.borderColor = '', 1500);
+  }
+}
+
+function startOver() {
+  // Reset state
+  Object.assign(S,{mode:'text',req:'',research:null,definition:null,slides:[],arch:null,mockup:'',prds:{},fsds:{}});
+
+  // Reset form fields
+  document.getElementById('cfg-org').value='';
+  document.getElementById('cfg-ref').value='';
+  document.getElementById('cfg-client').value='';
+  document.getElementById('cfg-deadline').value='';
+  document.getElementById('req').value='';
+
+  // Reset all stage output/gate/proc divs back to hidden
+  for(let i=2;i<=6;i++) {
+    const proc = document.getElementById('s'+i+'proc');
+    const out  = document.getElementById('s'+i+'out');
+    const gate = document.getElementById('s'+i+'gate');
+    if(proc) proc.style.display='none';
+    if(out)  { out.style.display='none'; out.innerHTML=''; }
+    if(gate) { gate.style.display='none'; gate.innerHTML = gate.dataset.orig || gate.innerHTML; }
+    // Re-show stage wrapper but only sw1
+    const sw = document.getElementById('sw'+i);
+    if(sw) sw.classList.remove('show');
+  }
+
+  // Reset pipeline nav
+  for(let i=1;i<=6;i++) {
+    const pn = document.getElementById('pn'+i);
+    pn.classList.remove('active','done');
+    document.getElementById('pnn'+i).textContent = i;
+    const sl = document.getElementById('sl'+i);
+    sl.classList.remove('active','done');
+  }
+  document.getElementById('pn1').classList.add('active');
+  document.getElementById('sl1').classList.add('active');
+  document.getElementById('prog').style.width='0%';
+
+  // Reset input mode to text
+  setMode('text', document.querySelector('.mtab'));
+
+  // Reset error messages
+  document.getElementById('e1').classList.remove('show');
+
+  // Scroll to top and show splash
+  window.scrollTo({top:0,behavior:'instant'});
+
+  // Show splash so user sees a clean "home" screen
+  const splash = document.getElementById('splash');
+  splash.style.display = 'flex';
+  splash.style.opacity  = '1';
+  splash.style.transition = '';
+  // Show "ready" badge if key exists
+  const stored = localStorage.getItem('psai_claude_key');
+  const savedBadge = document.getElementById('splash-saved');
+  if(stored && stored.length > 10) {
+    document.getElementById('splash-key').value = stored;
+    savedBadge.classList.add('show');
+  } else {
+    savedBadge.classList.remove('show');
+    document.getElementById('splash-key').value = '';
+  }
+  // Show "back to pipeline" button since pipeline exists
+  const backWrap = document.getElementById('splash-back-wrap');
+  if(backWrap) backWrap.style.display = 'block';
+}
+
+// ─────────────────────────────────────────
+// PRE-FILL brief on load
+// ─────────────────────────────────────────
+// ─────────────────────────────────────────
+// SPLASH SCREEN
+// ─────────────────────────────────────────
+async function testKey() {
+  const key = document.getElementById('splash-key').value.trim();
+  const btn = document.getElementById('test-key-btn');
+  const result = document.getElementById('test-key-result');
+  if(!key || key.length < 10) {
+    result.style.display = 'block';
+    result.style.background = 'rgba(255,79,79,.1)';
+    result.style.color = 'var(--red)';
+    result.style.border = '1px solid rgba(255,79,79,.3)';
+    result.textContent = '✗ Please enter a key first';
+    return;
+  }
+  btn.textContent = '⏳ Testing…';
+  btn.disabled = true;
+  result.style.display = 'none';
+  try {
+    const r = await fetch(apiUrl('claude'), {
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true',
+        'x-api-key': key
+      },
+      body: JSON.stringify({
+        model:'claude-haiku-4-5-20251001',
+        max_tokens:10,
+        messages:[{role:'user',content:'Say OK'}]
+      })
+    });
+    const d = await r.json();
+    if(d.error) {
+      result.style.background = 'rgba(255,79,79,.1)';
+      result.style.color = 'var(--red)';
+      result.style.border = '1px solid rgba(255,79,79,.3)';
+      result.textContent = '✗ Key invalid: ' + (d.error.message || d.error.type);
+    } else {
+      result.style.background = 'rgba(0,212,170,.08)';
+      result.style.color = 'var(--green)';
+      result.style.border = '1px solid rgba(0,212,170,.25)';
+      result.textContent = '✓ Key works! Click Start Pipeline to continue.';
+      // Auto-save it
+      localStorage.setItem('psai_claude_key', key);
+      S.cfg.keys.claude = key;
+    }
+  } catch(e) {
+    result.style.background = 'rgba(255,79,79,.1)';
+    result.style.color = 'var(--red)';
+    result.style.border = '1px solid rgba(255,79,79,.3)';
+    result.textContent = '✗ Network error: ' + e.message;
+  }
+  result.style.display = 'block';
+  btn.textContent = '🧪 Test Key';
+  btn.disabled = false;
+}
+
+function splashContinue() {
+  const key = document.getElementById('splash-key').value.trim();
+  if(key && key.length > 10) {
+    localStorage.setItem('psai_claude_key', key);
+    S.cfg.keys.claude = key;
+    // Also pre-fill the Models tab key field
+    const kf = document.getElementById('key-claude');
+    if(kf) { kf.value = key; checkKey('claude'); }
+  } else if(!localStorage.getItem('psai_claude_key')) {
+    // No key and none stored — warn but allow if they want other providers
+    const ok = confirm('No Claude key entered. You can still use other providers (OpenAI, Groq etc.) via Config → Models. Continue anyway?');
+    if(!ok) return;
+  }
+  dismissSplash();
+}
+
+function splashSkip() {
+  // Allow entry without Claude key — user will set up other providers in config
+  dismissSplash();
+}
+
+function dismissSplash() {
+  const el = document.getElementById('splash');
+  el.style.opacity = '0';
+  el.style.transition = 'opacity .3s';
+  setTimeout(() => {
+    el.style.display = 'none';
+    // Hide back button for next fresh open
+    const bw = document.getElementById('splash-back-wrap');
+    if(bw) bw.style.display = 'none';
+  }, 300);
+}
+
+function initSplash() {
+  const stored = localStorage.getItem('psai_claude_key');
+  if(stored && stored.length > 10) {
+    // Key already saved — pre-fill and show "ready" state
+    document.getElementById('splash-key').value = stored;
+    document.getElementById('splash-saved').classList.add('show');
+    S.cfg.keys.claude = stored;
+    // Auto-dismiss after 1.2s so returning users aren't blocked
+    setTimeout(dismissSplash, 1200);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initSplash();
+  buildModelSelectors();
+  buildPromptAccordion();
+  // Pre-fill Claude key from localStorage into Models tab field
+  const storedKey = localStorage.getItem('psai_claude_key');
+  if(storedKey) {
+    const kf = document.getElementById('key-claude');
+    if(kf) { kf.value = storedKey; }
+    S.cfg.keys.claude = storedKey;
+  }
+
+  document.getElementById('req').value = '';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+
+      - name: Install
+        run: npm ci --omit=dev
+
+      # Uncomment and configure for your platform:
+
+      # Railway
+      # - uses: railwayapp/railway-action@v1
+      #   with:
+      #     railway_token: ${{ secrets.RAILWAY_TOKEN }}
+
+      # Render — auto-deploys from main branch when configured in dashboard
+
+      # Fly.io
+      # - uses: superfly/flyctl-actions/setup-flyctl@master
+      # - run: flyctl deploy --remote-only
+      #   env:
+      #     FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
