@@ -742,6 +742,8 @@ textarea:focus,input[type=text]:focus,select:focus{border-color:var(--accent);}
 // ─────────────────────────────────────────
 // STATE
 // ─────────────────────────────────────────
+let APP_SECRET = ''; // fetched from /api/config on load
+
 const S = {
   mode:'text', req:'',
   research:null, definition:null,
@@ -801,6 +803,34 @@ const S = {
 // ─────────────────────────────────────────
 // AI ROUTER — unified call across all providers
 // ─────────────────────────────────────────
+
+// ─────────────────────────────────────────
+// CONFIG FETCH — get app secret + server-configured providers
+// ─────────────────────────────────────────
+async function fetchConfig() {
+  if (!IS_LOCAL_SERVER) return; // only needed when proxying through our server
+  try {
+    const r = await fetch('/api/config');
+    const cfg = await r.json();
+    if (cfg.appSecret) {
+      APP_SECRET = cfg.appSecret;
+    }
+    // Mark server-configured providers so UI shows "server configured" instead of key input
+    if (cfg.providers) {
+      Object.entries(cfg.providers).forEach(([provider, configured]) => {
+        if (configured) {
+          S.cfg.keys[provider] = '__server__'; // sentinel — key is on server, not needed in UI
+          const statusEl = document.getElementById('key-' + provider + '-status');
+          const inputEl  = document.getElementById('key-' + provider);
+          if (statusEl) { statusEl.textContent = '✓ configured on server'; statusEl.style.color = 'var(--green)'; }
+          if (inputEl)  { inputEl.placeholder = 'Configured on server — leave blank'; inputEl.disabled = true; }
+        }
+      });
+    }
+  } catch(e) {
+    // Not running through our server — ignore silently
+  }
+}
 
 // ─────────────────────────────────────────
 // SERVER DETECTION
@@ -942,6 +972,7 @@ async function callClaude(prompt, model, maxTokens, key) {
     'anthropic-version':'2023-06-01',
     'anthropic-dangerous-direct-browser-access':'true'
   };
+  if (APP_SECRET) headers['x-app-secret'] = APP_SECRET;
   if(window.__APP_SECRET__) headers['x-app-secret'] = window.__APP_SECRET__;
   if(resolvedKey && resolvedKey.length > 10) {
     headers['x-api-key'] = resolvedKey;
@@ -996,7 +1027,7 @@ async function callOllama(prompt, model, maxTokens, baseUrl) {
   const url = (baseUrl||'http://localhost:11434').replace(/\/$/,'');
   const r = await fetch(url+'/api/generate', {
     method:'POST',
-    headers:{ 'Content-Type':'application/json' },
+    headers:{ 'Content-Type':'application/json', ...(APP_SECRET ? {'x-app-secret':APP_SECRET} : {}) },
     body: JSON.stringify({ model, prompt, stream:false, options:{ num_predict:maxTokens } })
   });
   const d = await r.json();
@@ -1008,7 +1039,7 @@ async function callGemini(prompt, model, maxTokens, key) {
   if(!key) throw new Error('Gemini API key not set. Add it in Config → Models.');
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
     method:'POST',
-    headers:{ 'Content-Type':'application/json' },
+    headers:{ 'Content-Type':'application/json', ...(APP_SECRET ? {'x-app-secret':APP_SECRET} : {}) },
     body: JSON.stringify({ contents:[{parts:[{text:prompt}]}], generationConfig:{maxOutputTokens:maxTokens} })
   });
   const d = await r.json();
@@ -2416,7 +2447,8 @@ async function testKey() {
         'Content-Type':'application/json',
         'anthropic-version':'2023-06-01',
         'anthropic-dangerous-direct-browser-access':'true',
-        'x-api-key': key
+        'x-api-key': key,
+        ...(APP_SECRET ? {'x-app-secret':APP_SECRET} : {})
       },
       body: JSON.stringify({
         model:'claude-haiku-4-5-20251001',
@@ -2452,15 +2484,15 @@ async function testKey() {
 
 function splashContinue() {
   const key = document.getElementById('splash-key').value.trim();
+  // If server has Claude configured, no key needed from user
+  const serverHasClaude = S.cfg.keys.claude === '__server__';
   if(key && key.length > 10) {
     localStorage.setItem('psai_claude_key', key);
     S.cfg.keys.claude = key;
-    // Also pre-fill the Models tab key field
     const kf = document.getElementById('key-claude');
     if(kf) { kf.value = key; checkKey('claude'); }
-  } else if(!localStorage.getItem('psai_claude_key')) {
-    // No key and none stored — warn but allow if they want other providers
-    const ok = confirm('No Claude key entered. You can still use other providers (OpenAI, Groq etc.) via Config → Models. Continue anyway?');
+  } else if(!serverHasClaude && !localStorage.getItem('psai_claude_key')) {
+    const ok = confirm('No Claude key entered. You can still use other providers via Config → Models. Continue anyway?');
     if(!ok) return;
   }
   dismissSplash();
